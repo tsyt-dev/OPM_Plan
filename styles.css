@@ -290,6 +290,7 @@ code {
 }
 
 .card-tickets::before { background: var(--accent); }
+.card-weapon::before { background: #f97316; }
 .card-hero::before { background: var(--hero); }
 .card-monster::before { background: var(--monster); }
 .card-box::before { background: var(--success); }
@@ -664,6 +665,7 @@ textarea {
 .dec-btn.active-pass1 { background: #16a34a; color: #f0fdf4; border-color: #4ade80; }
 .dec-btn.active-pass2 { background: #9333ea; color: #faf5ff; border-color: #c084fc; }
 .dec-btn.active-pass3 { background: #dc2626; color: #fef2f2; border-color: #f87171; }
+.dec-btn.active-weapon { background: #ea580c; color: #fff7ed; border-color: #fb923c; }
 
 .ticket-input {
   width: 72px;

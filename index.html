@@ -50,6 +50,18 @@
           </div>
         </div>
 
+        <div class="inv-card card-weapon">
+          <div class="inv-label">🗡️ ตั๋วอาวุธเฉพาะ</div>
+          <div class="inv-desc">สุ่มอาวุธเฉพาะ (การันตีคงที่ 70 ใบ)</div>
+          <div class="counter-row">
+            <button class="btn-step" data-field="weaponTickets" data-delta="-10">-10</button>
+            <button class="btn-step" data-field="weaponTickets" data-delta="-1">-1</button>
+            <input type="number" id="invWeaponTickets" min="0" />
+            <button class="btn-step" data-field="weaponTickets" data-delta="1">+1</button>
+            <button class="btn-step" data-field="weaponTickets" data-delta="10">+10</button>
+          </div>
+        </div>
+
         <div class="inv-card card-hero">
           <div class="inv-label">🔴 หินแดงฮีโร่</div>
           <div class="inv-desc">ปลุกพลังตัวละครฝั่งฮีโร่</div>

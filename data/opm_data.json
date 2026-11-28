@@ -4,10 +4,12 @@
     "server": "Global",
     "lastUpdated": "2026-11-28",
     "ticketsPerHalfMonth": 36,
-    "pityTickets": 180
+    "pityTickets": 180,
+    "weaponPityTickets": 70
   },
   "inventory": {
     "blackTickets": 0,
+    "weaponTickets": 0,
     "heroRedStones": 0,
     "monsterRedStones": 0,
     "redStoneSelectorBoxes": 0,

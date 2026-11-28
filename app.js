@@ -7,6 +7,7 @@ let currentUser = null;
 let authMode = 'login'; // 'login' | 'register'
 
 const LOCAL_STORAGE_KEY = 'opm_plan_backup_v3';
+const WEAPON_PITY = 70;
 const CFG = window.OPM_CONFIG || {};
 
 const THAI_MONTHS = [
@@ -95,6 +96,10 @@ function getDefaultTicketsForDecision(dec, pity) {
 function mergeWithTemplate(userPlan, template) {
   if (!template) return userPlan;
   const merged = JSON.parse(JSON.stringify(userPlan));
+  merged.inventory = merged.inventory || {};
+  if (typeof merged.inventory.weaponTickets !== 'number') {
+    merged.inventory.weaponTickets = 0;
+  }
   merged.characters = JSON.parse(JSON.stringify(template.characters || []));
   merged.banners = (merged.banners || []).filter(b => !isBannerExpired(b));
 
@@ -111,6 +116,7 @@ function buildFreshUserPlan(template) {
   const copy = JSON.parse(JSON.stringify(template));
   copy.inventory = {
     blackTickets: 0,
+    weaponTickets: 0,
     heroRedStones: 0,
     monsterRedStones: 0,
     redStoneSelectorBoxes: 0,
@@ -118,7 +124,7 @@ function buildFreshUserPlan(template) {
   };
   copy.banners = (copy.banners || [])
     .filter(b => !isBannerExpired(b))
-    .map(b => ({ ...b, decision: 'skip' }));
+    .map(b => ({ ...b, decision: 'skip', pullWeapon: false }));
   return copy;
 }
 
@@ -419,10 +425,11 @@ function renderAll() {
 
 function renderInventory() {
   const inv = state.inventory;
-  document.getElementById('invBlackTickets').value = inv.blackTickets;
-  document.getElementById('invHeroStones').value = inv.heroRedStones;
-  document.getElementById('invMonsterStones').value = inv.monsterRedStones;
-  document.getElementById('invSelectorBoxes').value = inv.redStoneSelectorBoxes;
+  document.getElementById('invBlackTickets').value = inv.blackTickets ?? 0;
+  document.getElementById('invWeaponTickets').value = inv.weaponTickets ?? 0;
+  document.getElementById('invHeroStones').value = inv.heroRedStones ?? 0;
+  document.getElementById('invMonsterStones').value = inv.monsterRedStones ?? 0;
+  document.getElementById('invSelectorBoxes').value = inv.redStoneSelectorBoxes ?? 0;
 
   const totalStones = inv.heroRedStones + inv.monsterRedStones + inv.redStoneSelectorBoxes;
   const maxHero = inv.heroRedStones + inv.redStoneSelectorBoxes;
@@ -474,11 +481,15 @@ function renderPlanner() {
   });
 
   let runningTickets = Number(inv.blackTickets || 0);
+  let runningWeaponTickets = Number(inv.weaponTickets || 0);
   let totalPulls = 0;
   let totalSpent = 0;
+  let totalWeaponPulls = 0;
+  let totalWeaponSpent = 0;
   let needHeroStones = 0;
   let needMonsterStones = 0;
   let hasDeficit = false;
+  let hasWeaponDeficit = false;
 
   const rowsHtml = state.banners.map((b, idx) => {
     const ch = getCharById(b.characterId) || {
@@ -491,11 +502,23 @@ function renderPlanner() {
     };
 
     const activePull = isPullDecision(b.decision);
+    const pullWeapon = Boolean(b.pullWeapon);
     const income = Number(b.ticketIncome ?? defaultIncome);
     const beforePull = runningTickets + income;
     const spend = activePull ? Number(b.plannedTickets ?? getDefaultTicketsForDecision(b.decision, defaultPity)) : 0;
     const afterPull = beforePull - spend;
     const isDeficit = afterPull < 0;
+
+    let weaponAfter = runningWeaponTickets;
+    let isWeaponDeficit = false;
+    if (pullWeapon) {
+      totalWeaponPulls++;
+      totalWeaponSpent += WEAPON_PITY;
+      weaponAfter = runningWeaponTickets - WEAPON_PITY;
+      runningWeaponTickets = weaponAfter;
+      isWeaponDeficit = weaponAfter < 0;
+      if (isWeaponDeficit) hasWeaponDeficit = true;
+    }
 
     if (activePull) {
       totalPulls++;
@@ -507,7 +530,7 @@ function renderPlanner() {
 
     runningTickets = afterPull;
 
-    const rowClass = isDeficit ? 'row-deficit' : (activePull ? 'row-pull' : (b.decision === 'maybe' ? 'row-maybe' : ''));
+    const rowClass = (isDeficit || isWeaponDeficit) ? 'row-deficit' : ((activePull || pullWeapon) ? 'row-pull' : (b.decision === 'maybe' ? 'row-maybe' : ''));
 
     return `
       <tr class="${rowClass}">
@@ -542,16 +565,21 @@ function renderPlanner() {
               <button class="dec-btn ${b.decision === 'pass2' ? 'active-pass2' : ''}" onclick="setDecision(${idx}, 'pass2')">พาส 2</button>
               <button class="dec-btn ${b.decision === 'pass3' ? 'active-pass3' : ''}" onclick="setDecision(${idx}, 'pass3')">พาส 3</button>
             </div>
+            <div class="decision-group">
+              <button class="dec-btn ${pullWeapon ? 'active-weapon' : ''}" onclick="toggleWeapon(${idx})">🗡️ กดอาวุธเฉพาะ (70 ใบ)</button>
+            </div>
           </div>
         </td>
         <td>
-          <input type="number" class="ticket-input" min="0" value="${b.plannedTickets ?? defaultPity}" ${!activePull ? 'disabled' : ''} onchange="updatePlannedTickets(${idx}, this.value)" title="ปรับจำนวนตั๋วที่ใช้จริง (เช่น ได้ก่อนการันตี)" />
+          <input type="number" class="ticket-input" min="0" value="${b.plannedTickets ?? defaultPity}" ${!activePull ? 'disabled' : ''} onchange="updatePlannedTickets(${idx}, this.value)" title="ปรับจำนวนตั๋วดำที่ใช้จริง (เช่น ได้ก่อนการันตี)" />
+          ${pullWeapon ? `<div class="proj-sub" style="margin-top:4px; color:#fb923c;">🗡️ อาวุธ: ${WEAPON_PITY} ใบ</div>` : ''}
         </td>
         <td>
           <div class="proj-flow" style="color:${isDeficit ? '#fca5a5' : (activePull ? '#facc15' : '#86efac')}">
             ${beforePull} → ${afterPull} ใบ
           </div>
           ${isDeficit ? `<div class="deficit-tag">⚠️ ขาด ${Math.abs(afterPull)} ใบ!</div>` : (activePull ? `<div class="proj-sub">${getDecisionLabel(b.decision)} • ใช้ ${spend} ใบ</div>` : `<div class="proj-sub">สะสมต่อ</div>`)}
+          ${pullWeapon ? (isWeaponDeficit ? `<div class="deficit-tag">🗡️ ตั๋วอาวุธขาด ${Math.abs(weaponAfter)} ใบ!</div>` : `<div class="proj-sub" style="color:#fdba74;">🗡️ เหลือตั๋วอาวุธ ${weaponAfter} ใบ</div>`) : ''}
         </td>
       </tr>
     `;
@@ -566,12 +594,16 @@ function renderPlanner() {
 
   document.getElementById('planSummaryStrip').innerHTML = `
     <div class="sum-box">
-      <div class="sum-title">เป้าหมายที่เลือก "กดสุ่ม"</div>
-      <div class="sum-val gold">${totalPulls} ตัว (ใช้ ${totalSpent} ตั๋ว)</div>
+      <div class="sum-title">เป้าหมายที่เลือก "กดสุ่ม / พาส"</div>
+      <div class="sum-val gold">${totalPulls} ตัว (ใช้ ${totalSpent} ตั๋วดำ)</div>
     </div>
     <div class="sum-box">
       <div class="sum-title">ตั๋วดำคงเหลือสิ้นสุดแผน</div>
       <div class="sum-val ${hasDeficit ? 'warn' : 'ok'}">${runningTickets} ใบ ${hasDeficit ? '(มีรอบตั๋วไม่พอ!)' : '(แผนผ่านฉลุย)'}</div>
+    </div>
+    <div class="sum-box">
+      <div class="sum-title">🗡️ อาวุธเฉพาะ / ตั๋วอาวุธคงเหลือ</div>
+      <div class="sum-val ${hasWeaponDeficit ? 'warn' : (totalWeaponPulls > 0 ? 'gold' : 'ok')}">${totalWeaponPulls} ชิ้น (${totalWeaponSpent} ใบ) • เหลือ ${runningWeaponTickets}</div>
     </div>
     <div class="sum-box">
       <div class="sum-title">หินแดงฮีโร่ที่ต้องใช้ / มี</div>
@@ -655,6 +687,12 @@ window.setDecision = (idx, decision) => {
   scheduleSave();
 };
 
+window.toggleWeapon = (idx) => {
+  state.banners[idx].pullWeapon = !state.banners[idx].pullWeapon;
+  renderPlanner();
+  scheduleSave();
+};
+
 window.updatePlannedTickets = (idx, val) => {
   state.banners[idx].plannedTickets = Math.max(0, parseInt(val, 10) || 0);
   renderPlanner();
@@ -710,6 +748,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Inventory direct inputs
   const invMap = [
     ['invBlackTickets', 'blackTickets'],
+    ['invWeaponTickets', 'weaponTickets'],
     ['invHeroStones', 'heroRedStones'],
     ['invMonsterStones', 'monsterRedStones'],
     ['invSelectorBoxes', 'redStoneSelectorBoxes']
