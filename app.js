@@ -490,9 +490,6 @@ function renderPlanner() {
           </div>
           ${isDeficit ? `<div class="deficit-tag">⚠️ ขาด ${Math.abs(afterPull)} ใบ!</div>` : (b.decision === 'pull' ? `<div class="proj-sub">ใช้ ${spend} ใบ</div>` : `<div class="proj-sub">สะสมต่อ</div>`)}
         </td>
-        <td>
-          <button class="btn-danger-icon" onclick="removeBanner(${idx})" title="ลบตู้นี้ออกจากตาราง">🗑️</button>
-        </td>
       </tr>
     `;
   }).join('');
@@ -599,13 +596,6 @@ window.updatePlannedTickets = (idx, val) => {
 
 window.updateBannerNote = (idx, val) => {
   state.banners[idx].notes = val;
-  scheduleSave();
-};
-
-window.removeBanner = (idx) => {
-  if (!confirm('ต้องการลบตู้นี้ออกจากตารางใช่ไหม?')) return;
-  state.banners.splice(idx, 1);
-  renderPlanner();
   scheduleSave();
 };
 
