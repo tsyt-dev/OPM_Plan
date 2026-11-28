@@ -636,7 +636,8 @@ function renderCharacters() {
     if (filter === 'Monster' && c.faction !== 'Monster') return false;
     if (filter === 'CORE' && !c.isCore) return false;
     if (q) {
-      const hay = `${c.name} ${c.nameTh} ${c.role} ${c.skillsSummary} ${c.classType}`.toLowerCase();
+      const skillsText = c.skills ? Object.values(c.skills).join(' ') : (c.skillsSummary || '');
+      const hay = `${c.name} ${c.nameTh} ${c.role} ${c.skillsSummary || ''} ${skillsText} ${c.classType}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -671,7 +672,14 @@ function renderCharacters() {
         <span>•</span>
         <span>🌐 Global: <b>${escapeHtml(c.globalRelease || '-')}</b></span>
       </div>
-      <div class="char-skills">${escapeHtml(c.skillsSummary || '')}</div>
+      <div class="char-skills">
+        ${c.skills ? `
+          <div class="skill-row"><span class="skill-tag skill-basic">โจมตีทั่วไป</span><span>${escapeHtml(c.skills.basic)}</span></div>
+          <div class="skill-row"><span class="skill-tag skill-ult">อัลติเมท</span><span>${escapeHtml(c.skills.ultimate)}</span></div>
+          <div class="skill-row"><span class="skill-tag skill-passive">พาสซีฟ</span><span>${escapeHtml(c.skills.passive)}</span></div>
+          ${c.skills.core ? `<div class="skill-row"><span class="skill-tag skill-core">สกิลคอร์</span><span>${escapeHtml(c.skills.core)}</span></div>` : ''}
+        ` : escapeHtml(c.skillsSummary || '')}
+      </div>
     </article>
   `).join('');
 }
