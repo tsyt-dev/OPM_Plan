@@ -52,13 +52,13 @@
 
         <div class="inv-card card-weapon">
           <div class="inv-label">🗡️ ตั๋วอาวุธเฉพาะ</div>
-          <div class="inv-desc">สุ่มอาวุธเฉพาะ (การันตีคงที่ 70 ใบ)</div>
+          <div class="inv-desc">สุ่มอาวุธเฉพาะ (การันตี 70 ใบ • ฟรีสูงสุด 16 ใบ/เดือน)</div>
           <div class="counter-row">
             <button class="btn-step" data-field="weaponTickets" data-delta="-10">-10</button>
             <button class="btn-step" data-field="weaponTickets" data-delta="-1">-1</button>
             <input type="number" id="invWeaponTickets" min="0" />
             <button class="btn-step" data-field="weaponTickets" data-delta="1">+1</button>
-            <button class="btn-step" data-field="weaponTickets" data-delta="10">+10</button>
+            <button class="btn-step" data-field="weaponTickets" data-delta="8">+8</button>
           </div>
         </div>
 
@@ -129,8 +129,12 @@
           </div>
           <div class="planner-controls">
             <label class="inline-setting">
-              รายได้/ครึ่งเดือน:
+              ตั๋วดำ/ครึ่งเดือน:
               <input type="number" id="settingIncome" min="0" value="36" /> ใบ
+            </label>
+            <label class="inline-setting">
+              ตั๋วอาวุธ/ครึ่งเดือน:
+              <input type="number" id="settingWeaponIncome" min="0" max="8" value="8" title="สูงสุด 16 ใบ/เดือน (8 ใบ/ครึ่งเดือน)" /> ใบ
             </label>
             <label class="inline-setting">
               การันตี:
