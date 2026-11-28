@@ -5,7 +5,7 @@
     "lastUpdated": "2026-11-28",
     "ticketsPerHalfMonth": 36,
     "pityTickets": 180,
-    "weaponTicketsPerHalfMonth": 8,
+    "weaponTicketsPerMonth": 16,
     "weaponPityTickets": 70
   },
   "inventory": {

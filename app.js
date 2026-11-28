@@ -420,7 +420,7 @@ function renderAll() {
   renderCharacters();
   populateBannerCharSelect();
   document.getElementById('settingIncome').value = state.meta.ticketsPerHalfMonth ?? 36;
-  document.getElementById('settingWeaponIncome').value = state.meta.weaponTicketsPerHalfMonth ?? 8;
+  document.getElementById('settingWeaponIncome').value = state.meta.weaponTicketsPerMonth ?? 16;
   document.getElementById('settingPity').value = state.meta.pityTickets ?? 180;
 }
 
@@ -472,7 +472,7 @@ function renderOrbs() {
 function renderPlanner() {
   const inv = state.inventory;
   const defaultIncome = Number(state.meta.ticketsPerHalfMonth ?? 36);
-  const defaultWeaponIncome = Number(state.meta.weaponTicketsPerHalfMonth ?? 8);
+  const defaultWeaponIncome = Math.round(Number(state.meta.weaponTicketsPerMonth ?? 16) / 2);
   const defaultPity = Number(state.meta.pityTickets ?? 180);
 
   pruneExpiredBanners(state);
@@ -512,10 +512,11 @@ function renderPlanner() {
     const isDeficit = afterPull < 0;
 
     const weaponBefore = runningWeaponTickets + defaultWeaponIncome;
-    const weaponSpend = pullWeapon ? WEAPON_PITY : 0;
+    const canSpendWeapon = pullWeapon && activePull;
+    const weaponSpend = canSpendWeapon ? WEAPON_PITY : 0;
     const weaponAfter = weaponBefore - weaponSpend;
     const isWeaponDeficit = weaponAfter < 0;
-    if (pullWeapon) {
+    if (canSpendWeapon) {
       totalWeaponPulls++;
       totalWeaponSpent += WEAPON_PITY;
       if (isWeaponDeficit) hasWeaponDeficit = true;
@@ -575,14 +576,14 @@ function renderPlanner() {
         </td>
         <td>
           <input type="number" class="ticket-input" min="0" value="${b.plannedTickets ?? defaultPity}" ${!activePull ? 'disabled' : ''} onchange="updatePlannedTickets(${idx}, this.value)" title="ปรับจำนวนตั๋วดำที่ใช้จริง (เช่น ได้ก่อนการันตี)" />
-          ${pullWeapon ? `<div class="proj-sub" style="margin-top:4px; color:#fb923c;">🗡️ อาวุธ: ${WEAPON_PITY} ใบ</div>` : ''}
+          ${canSpendWeapon ? `<div class="proj-sub" style="margin-top:4px; color:#fb923c;">🗡️ อาวุธ: ${WEAPON_PITY} ใบ</div>` : (pullWeapon && !activePull ? `<div class="proj-sub" style="margin-top:4px; color:#94a3b8;">🗡️ อาวุธ: 0 ใบ (ข้าม/เล็งไว้)</div>` : '')}
         </td>
         <td>
           <div class="proj-flow" style="color:${isDeficit ? '#fca5a5' : (activePull ? '#facc15' : '#86efac')}">
             ${beforePull} → ${afterPull} ใบ
           </div>
           ${isDeficit ? `<div class="deficit-tag">⚠️ ขาด ${Math.abs(afterPull)} ใบ!</div>` : (activePull ? `<div class="proj-sub">${getDecisionLabel(b.decision)} • ใช้ ${spend} ใบ</div>` : `<div class="proj-sub">สะสมต่อ</div>`)}
-          ${pullWeapon
+          ${canSpendWeapon
             ? (isWeaponDeficit
                 ? `<div class="deficit-tag">🗡️ อาวุธ: ${weaponBefore} → ${weaponAfter} (ขาด ${Math.abs(weaponAfter)} ใบ!)</div>`
                 : `<div class="proj-sub" style="color:#fdba74;">🗡️ อาวุธ: ${weaponBefore} → ${weaponAfter} ใบ</div>`)
@@ -856,9 +857,9 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.getElementById('settingWeaponIncome').addEventListener('change', (e) => {
-    const val = Math.min(8, Math.max(0, parseInt(e.target.value, 10) || 0));
+    const val = Math.min(32, Math.max(0, parseInt(e.target.value, 10) || 0));
     e.target.value = val;
-    state.meta.weaponTicketsPerHalfMonth = val;
+    state.meta.weaponTicketsPerMonth = val;
     renderPlanner();
     scheduleSave();
   });
