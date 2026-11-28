@@ -4,25 +4,14 @@
     "server": "Global",
     "lastUpdated": "2026-11-28",
     "ticketsPerHalfMonth": 36,
-    "pityTickets": 180,
-    "notes": "ข้อมูลหลักสำหรับเว็บแอป OPM_Plan และให้ AI ใช้วางแผนการสุ่มตัวละคร UR+"
+    "pityTickets": 180
   },
   "inventory": {
-    "blackTickets": 117,
-    "heroRedStones": 1,
+    "blackTickets": 0,
+    "heroRedStones": 0,
     "monsterRedStones": 0,
-    "redStoneSelectorBoxes": 2,
-    "orbs": [
-      {
-        "id": "orb-garou-ur",
-        "characterName": "Garou (UR)",
-        "characterNameTh": "กาโร่ UR",
-        "faction": "Monster",
-        "rarity": "UR",
-        "count": 1,
-        "note": "ลูกแก้วสำหรับปลุกพลังกาโร่ UR"
-      }
-    ]
+    "redStoneSelectorBoxes": 0,
+    "orbs": []
   },
   "characters": [
     {
@@ -37,10 +26,9 @@
       "tier": "S+",
       "cnRelease": "2026-08",
       "globalRelease": "2026-12",
+      "releasedOnGlobal": false,
       "stoneType": "Monster",
-      "skillsSummary": "เด่นด้านกลไกการแยกร่างและสะสมเซลล์ (Cell Accumulation) ทำให้ฆ่าตายยากมากใน PvP ตัวละครยิ่งอยู่นานยิ่งเก่ง สวนกลับดาเมจหมู่ (AoE Retaliation) ได้รุนแรงและต้านทานทีมเบิร์สเป้าหมายเดี่ยวได้ดี",
-      "metaNotes": "หนึ่งในตัวละครเมต้าตัวท็อปของยุค UR+ ใช้งานได้ยาวทั้ง PvP และ PvE เหมาะมากสำหรับสายประหยัดที่ต้องการตัวแบกที่คุ้มค่า",
-      "priority": "สูงมาก (Must-Pull)"
+      "skillsSummary": "เด่นด้านกลไกการแยกร่างและสะสมเซลล์ (Cell Accumulation) ทำให้ฆ่าตายยากมากใน PvP ตัวละครยิ่งอยู่นานยิ่งเก่ง สวนกลับดาเมจหมู่ (AoE Retaliation) ได้รุนแรงและต้านทานทีมเบิร์สเป้าหมายเดี่ยวได้ดี"
     },
     {
       "id": "overgrown-rover-ur-plus",
@@ -54,10 +42,9 @@
       "tier": "S",
       "cnRelease": "2026-06",
       "globalRelease": "2026-10",
+      "releasedOnGlobal": true,
       "stoneType": "Monster",
-      "skillsSummary": "ตัวชนระดับป้อมปราการที่ลดดาเมจเบิร์สให้ทีมและปกป้องแถวหลัง เมื่อถูกโจมตีจะสวนกลับด้วยคลื่นพลังงานหมู่ (AoE Energy Retaliation) พร้อมดีบัฟลดพลังโจมตีศัตรู",
-      "metaNotes": "เก่งมากในทีมสายถึก/ทีมปีศาจ แต่เนื่องจากเข้ามารีรันในเดือน ธ.ค. 2026 ควรพิจารณาเทียบกับ Black Sperm และ Child Emperor",
-      "priority": "ปานกลาง (เลือกกดตามทีม)"
+      "skillsSummary": "ตัวชนระดับป้อมปราการที่ลดดาเมจเบิร์สให้ทีมและปกป้องแถวหลัง เมื่อถูกโจมตีจะสวนกลับด้วยคลื่นพลังงานหมู่ (AoE Energy Retaliation) พร้อมดีบัฟลดพลังโจมตีศัตรู"
     },
     {
       "id": "homeless-emperor-ur-plus",
@@ -71,10 +58,9 @@
       "tier": "S",
       "cnRelease": "2026-09",
       "globalRelease": "2027-01",
+      "releasedOnGlobal": false,
       "stoneType": "Monster",
-      "skillsSummary": "สายดาเมจจ๋า (Glass Cannon) ที่ปล่อยลูกบอลพลังงานถล่มทั้งทีมแบบหลายฮิต สเกลด้าเมจสาย Esper สูงมาก และมีความเร็วเปิดเกมสูง สามารถล้างแถวหลังศัตรูได้ตั้งแต่เทิร์นแรก",
-      "metaNotes": "ดาเมจแรงสุดขั้วแต่ตัวบาง ต้องมีของและทีมซัพพอร์ตช่วยเปิดทาง เหมาะกับสายทำทีมสปีดเบิร์ส",
-      "priority": "สูง (สำหรับสายเบิร์ส/ทีมปีศาจ)"
+      "skillsSummary": "สายดาเมจจ๋า (Glass Cannon) ที่ปล่อยลูกบอลพลังงานถล่มทั้งทีมแบบหลายฮิต สเกลด้าเมจสาย Esper สูงมาก และมีความเร็วเปิดเกมสูง สามารถล้างแถวหลังศัตรูได้ตั้งแต่เทิร์นแรก"
     },
     {
       "id": "zombieman-ur-plus",
@@ -88,10 +74,9 @@
       "tier": "S+",
       "cnRelease": "2026-07",
       "globalRelease": "2026-11",
+      "releasedOnGlobal": true,
       "stoneType": "Hero",
-      "skillsSummary": "มีความสามารถในการฟื้นฟูและยืนหยัดแบบอมตะ แก้ทางตัวเบิร์สสปีดสูง (เช่น UR+ Nyan) ได้ดีมาก ล้าง/ป่วนดีบัฟและช่วยประคองทีมในไฟต์ยืดเยื้อ",
-      "metaNotes": "ตัวฮีโร่ที่คุ้มค่ามากในการลงทุน หากยังไม่มีและมีหินแดงฮีโร่พร้อม สามารถพิจารณาตอนรีรัน ม.ค. 2027 ได้",
-      "priority": "สูง (ตัวแก้ทางและยืนระยะ)"
+      "skillsSummary": "มีความสามารถในการฟื้นฟูและยืนหยัดแบบอมตะ แก้ทางตัวเบิร์สสปีดสูง (เช่น UR+ Nyan) ได้ดีมาก ล้าง/ป่วนดีบัฟและช่วยประคองทีมในไฟต์ยืดเยื้อ"
     },
     {
       "id": "child-emperor-ur-plus",
@@ -105,10 +90,9 @@
       "tier": "S+",
       "cnRelease": "2026-10",
       "globalRelease": "2027-02",
+      "releasedOnGlobal": false,
       "stoneType": "Hero",
-      "skillsSummary": "ตัวละครคอร์หลักของยุค UR+! สกิลคอร์มอบโล่ [Tenacity] มหาศาลเมื่อติดบล็อก มีกลไกชุบชีวิต/ยื้อชีวิตเพื่อนร่วมทีม และบัฟค่าสถานะทั้งทีม ช่วยแก้ทางเมต้าสปีดเบิร์สได้อย่างเด็ดขาด",
-      "metaNotes": "สำคัญที่สุดในตารางนี้เพราะเป็น 'ตัวคอร์' ของฝั่งฮีโร่ แนะนำอย่างยิ่งให้เก็บตั๋วการันตีและหินแดงฮีโร่ไว้สำหรับตัวนี้",
-      "priority": "สูงสุด (Core เปลี่ยนเมต้า)"
+      "skillsSummary": "ตัวละครคอร์หลักของยุค UR+ สกิลคอร์มอบโล่ [Tenacity] มหาศาลเมื่อติดบล็อก มีกลไกชุบชีวิต/ยื้อชีวิตเพื่อนร่วมทีม และบัฟค่าสถานะทั้งทีม ช่วยแก้ทางเมต้าสปีดเบิร์สได้อย่างเด็ดขาด"
     },
     {
       "id": "gale-wind-hellfire-flame-ur-plus",
@@ -122,10 +106,9 @@
       "tier": "S",
       "cnRelease": "2026-10",
       "globalRelease": "2027-03",
+      "releasedOnGlobal": false,
       "stoneType": "Monster",
-      "skillsSummary": "ตัวละครคู่ปีศาจสายสปีดสูงมาก เน้นลอบสังหารแถว/เป้าหมายหลักอย่างรวดเร็ว เจาะทะลุแนวรับได้ดี (แก้ทางสายตั้งรับอย่าง UR Bang) และมีพาสซีฟลดดาเมจที่ได้รับจากการโจมตีทั่วไป",
-      "metaNotes": "เก่งมากใน PvP สายชิงจังหวะออกตัวก่อน แต่ต้องปั้นสปีดหนัก หากเน้นประหยัดตั๋วอาจข้ามไปรอ Phoenix Man ได้",
-      "priority": "ปานกลาง-สูง (สายสปีด PvP)"
+      "skillsSummary": "ตัวละครคู่ปีศาจสายสปีดสูงมาก เน้นลอบสังหารแถว/เป้าหมายหลักอย่างรวดเร็ว เจาะทะลุแนวรับได้ดี (แก้ทางสายตั้งรับอย่าง UR Bang) และมีพาสซีฟลดดาเมจที่ได้รับจากการโจมตีทั่วไป"
     },
     {
       "id": "phoenix-man-ur-plus",
@@ -139,10 +122,73 @@
       "tier": "S+",
       "cnRelease": "2026-11",
       "globalRelease": "2027-04",
+      "releasedOnGlobal": false,
       "stoneType": "Monster",
-      "skillsSummary": "มีกลไก [Soul Burn] ที่ละลายตัวละครเลือดเยอะได้รวดเร็ว ลดสแต็ก [Invincible/อมตะ] ของศัตรู ขัดขวางกลไกชุบ/อมตะ (แก้ทาง UR+ Boros และสายถึก) และต้านทานสถานะควบคุมพื้นฐานครบ (Stun, Chaos, Lock, Silence)",
-      "metaNotes": "ตัวล่าสุดของเซิฟจีน (พ.ย. 2026) ระดับเปลี่ยนเมต้าอีกตัว ตีทะลุลูกเล่นสายอมตะได้ดีมาก คุ้มค่าแก่การวางแผนเก็บตั๋วรอ",
-      "priority": "สูงมาก (ตัวแก้เมต้าและดาเมจหลัก)"
+      "skillsSummary": "มีกลไก [Soul Burn] ที่ละลายตัวละครเลือดเยอะได้รวดเร็ว ลดสแต็ก [Invincible/อมตะ] ของศัตรู ขัดขวางกลไกชุบ/อมตะ (แก้ทาง UR+ Boros และสายถึก) และต้านทานสถานะควบคุมพื้นฐานครบ (Stun, Chaos, Lock, Silence)"
+    },
+    {
+      "id": "bang-bomb-ur-plus",
+      "name": "Bang & Bomb",
+      "nameTh": "แบงก์ & บอมบ์",
+      "rarity": "UR+",
+      "faction": "Hero",
+      "classType": "Grappler",
+      "role": "ตัวละครคู่สายตั้งรับ / สวนกลับและป้องกันทีม",
+      "isCore": false,
+      "tier": "S",
+      "cnRelease": "2026-05",
+      "globalRelease": "2026-09",
+      "releasedOnGlobal": true,
+      "stoneType": "Hero",
+      "skillsSummary": "ตัวละครคู่ฝั่งฮีโร่สายศิลปะการต่อสู้ เสริมการป้องกันและลดความเสียหายให้ทีม พร้อมกลไกโจมตีสวนกลับต่อเนื่อง"
+    },
+    {
+      "id": "g5-ur-plus",
+      "name": "Machine God G5",
+      "nameTh": "เทพจักรกล G5",
+      "rarity": "UR+",
+      "faction": "Monster",
+      "classType": "Hi-Tech",
+      "role": "สายจักรกล / ดาเมจเสริมและป่วนจังหวะ",
+      "isCore": false,
+      "tier": "S",
+      "cnRelease": "2026-04",
+      "globalRelease": "2026-08",
+      "releasedOnGlobal": true,
+      "stoneType": "Monster",
+      "skillsSummary": "ตัวละครสาย Hi-Tech ฝั่งปีศาจ มีความสามารถโจมตีต่อเนื่องและเสริมประสิทธิภาพทีมสายเครื่องจักร/ปีศาจ"
+    },
+    {
+      "id": "atomic-samurai-ur-plus",
+      "name": "Atomic Samurai",
+      "nameTh": "อะตอมมิก ซามูไร",
+      "rarity": "UR+",
+      "faction": "Hero",
+      "classType": "Duelist",
+      "role": "ดาเมจฟันหมู่ / ตามซ้ำสายอาวุธ",
+      "isCore": false,
+      "tier": "S",
+      "cnRelease": "2026-03",
+      "globalRelease": "2026-07",
+      "releasedOnGlobal": true,
+      "stoneType": "Hero",
+      "skillsSummary": "โจมตีหมู่สาย Duelist รุนแรง พร้อมกลไกการฟันซ้ำเมื่อเพื่อนร่วมทีมสายอาวุธออกแอ็กชัน"
+    },
+    {
+      "id": "nyan-ur-plus",
+      "name": "Nyan",
+      "nameTh": "เนียน",
+      "rarity": "UR+",
+      "faction": "Monster",
+      "classType": "Duelist",
+      "role": "สปีดเบิร์ส / หลบหลีกและป่วนแถวหลัง",
+      "isCore": false,
+      "tier": "S",
+      "cnRelease": "2026-02",
+      "globalRelease": "2026-06",
+      "releasedOnGlobal": true,
+      "stoneType": "Monster",
+      "skillsSummary": "ตัวละครสปีดสูงฝั่งปีศาจ เด่นด้านการโจมตีเร็วเปิดเกมและการหลบหลีกการโจมตีของศัตรู"
     },
     {
       "id": "tatsumaki-ur-plus",
@@ -156,15 +202,62 @@
       "tier": "S+",
       "cnRelease": "2026-01",
       "globalRelease": "2026-05",
+      "releasedOnGlobal": true,
       "stoneType": "Hero",
-      "skillsSummary": "อัลติเมทดาเมจพลังจิตทั้งสนามรุนแรงมาก ล้างแถวหลังได้ทันที พร้อมดีบัฟพลังจิตและลงโทษศัตรูเมื่อออกแอ็กชัน",
-      "metaNotes": "ตัว UR+ รุ่นก่อนหน้าที่ยังเก่งมากในทีมพลังจิต (อ้างอิงเมต้า)",
-      "priority": "อ้างอิง (ผ่านตู้ไปแล้ว)"
+      "skillsSummary": "อัลติเมทดาเมจพลังจิตทั้งสนามรุนแรงมาก ล้างแถวหลังได้ทันที พร้อมดีบัฟพลังจิตและลงโทษศัตรูเมื่อออกแอ็กชัน"
+    },
+    {
+      "id": "amai-mask-ur-plus",
+      "name": "Amai Mask",
+      "nameTh": "หน้ากากหวาน",
+      "rarity": "UR+",
+      "faction": "Hero",
+      "classType": "Grappler",
+      "role": "เบิร์สเป้าหมายเดี่ยว / ปิดเกมแถวหน้า",
+      "isCore": false,
+      "tier": "S+",
+      "cnRelease": "2025-12",
+      "globalRelease": "2026-04",
+      "releasedOnGlobal": true,
+      "stoneType": "Hero",
+      "skillsSummary": "ล็อกเป้าและปิดบัญชีตัวแบกศัตรูได้รวดเร็ว บัฟคริติคอลและสเกลด้าเมจสูงขึ้นเรื่อยๆ ตามจำนวนเทิร์น"
+    },
+    {
+      "id": "boros-ur-plus",
+      "name": "Boros",
+      "nameTh": "โบรอส",
+      "rarity": "UR+",
+      "faction": "Monster",
+      "classType": "Esper",
+      "role": "ดาเมจพลังงานสูง / คุมพลังงานและอมตะ",
+      "isCore": false,
+      "tier": "S",
+      "cnRelease": "2025-11",
+      "globalRelease": "2026-03",
+      "releasedOnGlobal": true,
+      "stoneType": "Monster",
+      "skillsSummary": "ตัวแบกฝั่งปีศาจที่ควบคุมพลังงานได้ดี แปลงร่างและปล่อยเบิร์สดาเมจสูง พร้อมกลไกยืนระยะ"
+    },
+    {
+      "id": "genos-ur-plus",
+      "name": "Genos",
+      "nameTh": "เจนอส",
+      "rarity": "UR+",
+      "faction": "Hero",
+      "classType": "Hi-Tech",
+      "role": "เผาไหม้หมู่ / ดาเมจสาย Hi-Tech",
+      "isCore": false,
+      "tier": "A",
+      "cnRelease": "2025-10",
+      "globalRelease": "2026-02",
+      "releasedOnGlobal": true,
+      "stoneType": "Hero",
+      "skillsSummary": "โจมตีหมู่พร้อมสถานะเผาไหม้และดาเมจสายจักรกล เหมาะสำหรับทีมคอมโบเผาไหม้"
     },
     {
       "id": "garou-ur",
-      "name": "Garou (UR)",
-      "nameTh": "กาโร่ UR",
+      "name": "Garou",
+      "nameTh": "กาโร่",
       "rarity": "UR",
       "faction": "Monster",
       "classType": "Grappler",
@@ -173,10 +266,9 @@
       "tier": "A",
       "cnRelease": "2025-01",
       "globalRelease": "2025-05",
+      "releasedOnGlobal": true,
       "stoneType": "Monster",
-      "skillsSummary": "โจมตีหมู่พร้อมแปะสถานะบาดเจ็บภายใน (Internal Injury) มีสกิลตามซ้ำ (Follow-up) และกลไกฟื้นคืนชีพ/ยืนระยะได้ดีในยุค UR",
-      "metaNotes": "ผู้เล่นมีลูกแก้ว กาโร่ UR อยู่แล้ว 1 ลูก (ปัจจุบันเมต้าขยับสู่ UR+ แล้ว ควรชั่งน้ำหนักก่อนใช้หินแดงปีศาจ)",
-      "priority": "มีลูกแก้วแล้ว (ชั่งน้ำหนักหินแดง)"
+      "skillsSummary": "โจมตีหมู่พร้อมแปะสถานะบาดเจ็บภายใน (Internal Injury) มีสกิลตามซ้ำ (Follow-up) และกลไกฟื้นคืนชีพ"
     }
   ],
   "banners": [
@@ -190,9 +282,9 @@
       "bannerType": "new",
       "confidence": "confirmed",
       "ticketIncome": 36,
-      "decision": "pull",
+      "decision": "skip",
       "plannedTickets": 180,
-      "notes": "ตัวใหม่ต้นเดือน ธ.ค. 2026 (มีรีรันอีกที ก.พ. 2027)"
+      "notes": "ตัวใหม่ต้นเดือน ธ.ค. 2026"
     },
     {
       "id": "2026-12-mid",
@@ -220,7 +312,7 @@
       "ticketIncome": 36,
       "decision": "skip",
       "plannedTickets": 180,
-      "notes": "ตัวใหม่ต้นเดือน ม.ค. 2027 (มีรีรัน มี.ค. 2027)"
+      "notes": "ตัวใหม่ต้นเดือน ม.ค. 2027"
     },
     {
       "id": "2027-01-mid",
@@ -246,9 +338,9 @@
       "bannerType": "new",
       "confidence": "confirmed",
       "ticketIncome": 36,
-      "decision": "pull",
+      "decision": "skip",
       "plannedTickets": 180,
-      "notes": "แนะนำกด! ตัวคอร์เมต้าฝั่งฮีโร่ (ใช้หินแดงฮีโร่ที่มีอยู่ได้ทันที)"
+      "notes": "ตัวใหม่ต้นเดือน ก.พ. 2027"
     },
     {
       "id": "2027-02-mid",
@@ -262,7 +354,7 @@
       "ticketIncome": 36,
       "decision": "skip",
       "plannedTickets": 180,
-      "notes": "รีรัน Black Sperm หากได้ Child Emperor ก่อนการันตี อาจมีตั๋วมากดต่อได้"
+      "notes": "รีรันจาก ธ.ค. 2026"
     },
     {
       "id": "2027-03-early",
@@ -276,7 +368,7 @@
       "ticketIncome": 36,
       "decision": "skip",
       "plannedTickets": 180,
-      "notes": "ตัวใหม่นินจาคู่"
+      "notes": "ตัวใหม่ต้นเดือน มี.ค. 2027"
     },
     {
       "id": "2027-03-mid",
@@ -290,7 +382,7 @@
       "ticketIncome": 36,
       "decision": "skip",
       "plannedTickets": 180,
-      "notes": "รีรัน Homeless Emperor"
+      "notes": "รีรันจาก ม.ค. 2027"
     },
     {
       "id": "2027-04-early",
@@ -302,9 +394,9 @@
       "bannerType": "new",
       "confidence": "confirmed",
       "ticketIncome": 36,
-      "decision": "pull",
+      "decision": "skip",
       "plannedTickets": 180,
-      "notes": "แนะนำกด! ตัวแก้ทางอมตะ/เผาวิญญาณระดับ S+ (ใช้กล่องเลือกหินแดงเป็นหินปีศาจได้)"
+      "notes": "ตัวใหม่ต้นเดือน เม.ย. 2027"
     },
     {
       "id": "2027-04-mid",
@@ -318,7 +410,7 @@
       "ticketIncome": 36,
       "decision": "skip",
       "plannedTickets": 180,
-      "notes": "รีรัน Child Emperor (ข้ามได้หากกดไปแล้วใน ก.พ. 2027)"
+      "notes": "รีรันจาก ก.พ. 2027"
     },
     {
       "id": "2027-05-mid",
@@ -344,7 +436,7 @@
       "bannerType": "rerun",
       "confidence": "predicted",
       "ticketIncome": 36,
-      "decision": "pull",
+      "decision": "skip",
       "plannedTickets": 180,
       "notes": "คาดเดาตามแพตเทิร์นรีรัน +2 เดือน"
     }

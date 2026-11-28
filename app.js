@@ -6,7 +6,7 @@ let supabaseClient = null;
 let currentUser = null;
 let authMode = 'login'; // 'login' | 'register'
 
-const LOCAL_STORAGE_KEY = 'opm_plan_backup_v2';
+const LOCAL_STORAGE_KEY = 'opm_plan_backup_v3';
 const CFG = window.OPM_CONFIG || {};
 
 const THAI_MONTHS = [
@@ -29,12 +29,6 @@ function showToast(msg) {
   toast._t = setTimeout(() => toast.classList.add('hidden'), 2800);
 }
 
-function setSaveBadge(status, text) {
-  const el = document.getElementById('saveStatus');
-  el.className = 'save-badge ' + (status || '');
-  el.textContent = text;
-}
-
 function isCloudConfigured() {
   return Boolean(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && window.supabase);
 }
@@ -54,19 +48,12 @@ function initSupabase() {
   supabaseClient = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
 }
 
-// Merge any newly added global characters/banners from data/opm_data.json into a user's saved plan
+// Keep characters synced with template and merge any newly added banners
 function mergeWithTemplate(userPlan, template) {
   if (!template) return userPlan;
   const merged = JSON.parse(JSON.stringify(userPlan));
-  merged.characters = merged.characters || [];
+  merged.characters = JSON.parse(JSON.stringify(template.characters || []));
   merged.banners = merged.banners || [];
-
-  const existingCharIds = new Set(merged.characters.map(c => c.id));
-  for (const ch of (template.characters || [])) {
-    if (!existingCharIds.has(ch.id)) {
-      merged.characters.push(ch);
-    }
-  }
 
   const existingBannerIds = new Set(merged.banners.map(b => b.id));
   for (const bn of (template.banners || [])) {
@@ -91,7 +78,6 @@ function buildFreshUserPlan(template) {
 }
 
 async function fetchTemplateData() {
-  // 1) Try local server API first
   try {
     const res = await fetch('/api/data', { cache: 'no-store' });
     if (res.ok) {
@@ -102,9 +88,8 @@ async function fetchTemplateData() {
     localServerOnline = false;
   }
 
-  // 2) Fallback to static JSON (GitHub Pages)
   const res = await fetch('./data/opm_data.json', { cache: 'no-store' });
-  if (!res.ok) throw new Error('ไม่สามารถโหลด data/opm_data.json ได้');
+  if (!res.ok) throw new Error('ไม่สามารถโหลดข้อมูลเริ่มต้นได้');
   return await res.json();
 }
 
@@ -120,11 +105,9 @@ async function loadCloudPlan(user) {
   if (data && data.plan_data) {
     state = mergeWithTemplate(data.plan_data, defaultTemplate);
   } else {
-    // First-time cloud user: save current state (or fresh template)
-    state = state || buildFreshUserPlan(defaultTemplate);
+    state = buildFreshUserPlan(defaultTemplate);
     await saveToCloudNow();
   }
-  setSaveBadge('', '☁️ ซิงค์คลาวด์แล้ว');
   document.getElementById('storageHint').innerHTML =
     `บัญชี <b>${escapeHtml(getDisplayUsername(user))}</b> • แก้ไขแล้วซิงค์ขึ้นคลาวด์ส่วนตัวอัตโนมัติ (เปิดได้จากทุกเครื่อง)`;
   renderAll();
@@ -176,12 +159,11 @@ async function loadInitialData() {
     if (cached) {
       defaultTemplate = JSON.parse(cached);
     } else {
-      setSaveBadge('offline', 'โหลดข้อมูลไม่สำเร็จ');
+      showToast('โหลดข้อมูลไม่สำเร็จ');
       return;
     }
   }
 
-  // Check active Supabase session first
   if (supabaseClient) {
     try {
       const { data: { session } } = await supabaseClient.auth.getSession();
@@ -196,17 +178,14 @@ async function loadInitialData() {
     }
   }
 
-  // Guest / Local mode
   renderAuthArea();
   if (localServerOnline) {
     state = JSON.parse(JSON.stringify(defaultTemplate));
-    setSaveBadge('', '💾 ซิงค์ไฟล์ data/opm_data.json');
     document.getElementById('storageHint').innerHTML =
-      `โหมด Local Server • บันทึกลง <code>data/opm_data.json</code> อัตโนมัติ (AI อ่านได้ทันที)`;
+      `โหมด Local • แก้ไขจำนวนได้ทันที ระบบจะบันทึกอัตโนมัติ`;
   } else {
     const cached = localStorage.getItem(LOCAL_STORAGE_KEY);
-    state = cached ? mergeWithTemplate(JSON.parse(cached), defaultTemplate) : JSON.parse(JSON.stringify(defaultTemplate));
-    setSaveBadge('offline', 'โหมด Guest (บันทึกในเครื่องนี้)');
+    state = cached ? mergeWithTemplate(JSON.parse(cached), defaultTemplate) : buildFreshUserPlan(defaultTemplate);
     document.getElementById('storageHint').innerHTML =
       `โหมด Guest • ข้อมูลเก็บไว้ในเบราว์เซอร์เครื่องนี้ (กด <b>เข้าสู่ระบบ / สมัคร</b> เพื่อซิงค์ข้ามอุปกรณ์)`;
   }
@@ -220,46 +199,32 @@ function scheduleSave() {
   state.meta.lastUpdated = new Date().toISOString().slice(0, 10);
   localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state));
 
-  // Mode 1: Logged in to Supabase Cloud
   if (supabaseClient && currentUser) {
-    setSaveBadge('saving', '☁️ กำลังซิงค์คลาวด์...');
     clearTimeout(saveTimer);
     saveTimer = setTimeout(async () => {
       try {
         await saveToCloudNow();
-        setSaveBadge('', '☁️ ซิงค์คลาวด์แล้ว');
-        document.getElementById('footerUpdated').textContent = `อัปเดตล่าสุด: ${state.meta.lastUpdated}`;
       } catch (e) {
         console.error(e);
-        setSaveBadge('offline', '⚠️ ซิงค์คลาวด์ไม่สำเร็จ (เก็บในเครื่องแล้ว)');
       }
     }, 450);
     return;
   }
 
-  // Mode 2: Local Node server
   if (localServerOnline) {
-    setSaveBadge('saving', 'กำลังบันทึก...');
     clearTimeout(saveTimer);
     saveTimer = setTimeout(async () => {
       try {
-        const res = await fetch('/api/data', {
+        await fetch('/api/data', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(state)
         });
-        if (!res.ok) throw new Error('Save failed');
-        setSaveBadge('', '💾 บันทึกลง data/opm_data.json แล้ว');
-        document.getElementById('footerUpdated').textContent = `อัปเดตล่าสุด: ${state.meta.lastUpdated}`;
       } catch (e) {
-        setSaveBadge('offline', 'บันทึกในเบราว์เซอร์แล้ว');
+        console.error(e);
       }
     }, 300);
-    return;
   }
-
-  // Mode 3: Guest LocalStorage
-  setSaveBadge('offline', 'บันทึกในเครื่องนี้แล้ว (Guest)');
 }
 
 // =========================================================
@@ -342,13 +307,11 @@ async function handleAuthSubmit(e) {
         throw new Error('กรุณาปิด "Confirm email" ใน Supabase → Authentication → Providers → Email เพื่อให้สมัครแล้วเข้าใช้งานได้ทันที');
       }
       currentUser = data.user;
-      // New user starts with clean 0 inventory unless they want to edit after login
       state = buildFreshUserPlan(defaultTemplate);
       await saveToCloudNow();
       renderAuthArea();
       renderAll();
       closeAuthModal();
-      setSaveBadge('', '☁️ ซิงค์คลาวด์แล้ว');
       document.getElementById('storageHint').innerHTML =
         `บัญชี <b>${escapeHtml(username)}</b> • แก้ไขแล้วซิงค์ขึ้นคลาวด์ส่วนตัวอัตโนมัติ (เปิดได้จากทุกเครื่อง)`;
       showToast(`สมัครสมาชิกสำเร็จ! ยินดีต้อนรับ ${username}`);
@@ -391,12 +354,12 @@ function getCharById(id) {
 function renderAll() {
   renderInventory();
   renderOrbs();
+  populateOrbCharSelect();
   renderPlanner();
   renderCharacters();
   populateBannerCharSelect();
   document.getElementById('settingIncome').value = state.meta.ticketsPerHalfMonth ?? 36;
   document.getElementById('settingPity').value = state.meta.pityTickets ?? 180;
-  document.getElementById('footerUpdated').textContent = `อัปเดตล่าสุด: ${state.meta.lastUpdated || '-'}`;
 }
 
 function renderInventory() {
@@ -417,6 +380,14 @@ function renderInventory() {
   `;
 }
 
+function populateOrbCharSelect() {
+  const sel = document.getElementById('orbCharSelect');
+  const released = (state.characters || []).filter(c => c.releasedOnGlobal === true);
+  sel.innerHTML = released.map(c =>
+    `<option value="${escapeAttr(c.id)}">${escapeHtml(c.nameTh)} (${escapeHtml(c.name)} ${escapeHtml(c.rarity || 'UR+')}) — ${c.faction === 'Hero' ? 'ฮีโร่' : 'ปีศาจ'}</option>`
+  ).join('');
+}
+
 function renderOrbs() {
   const list = document.getElementById('orbsList');
   const orbs = state.inventory.orbs || [];
@@ -430,7 +401,6 @@ function renderOrbs() {
       <strong>${escapeHtml(orb.characterNameTh || orb.characterName)}</strong>
       <span class="badge badge-new">${escapeHtml(orb.rarity || 'UR+')}</span>
       <span class="orb-count">x${orb.count}</span>
-      ${orb.note ? `<span class="muted" style="font-size:0.78rem">(${escapeHtml(orb.note)})</span>` : ''}
       <button class="btn-danger-icon" onclick="removeOrb(${idx})" title="ลบลูกแก้ว">✕</button>
     </div>
   `).join('');
@@ -567,7 +537,7 @@ function renderCharacters() {
     if (filter === 'Monster' && c.faction !== 'Monster') return false;
     if (filter === 'CORE' && !c.isCore) return false;
     if (q) {
-      const hay = `${c.name} ${c.nameTh} ${c.role} ${c.skillsSummary} ${c.metaNotes} ${c.classType}`.toLowerCase();
+      const hay = `${c.name} ${c.nameTh} ${c.role} ${c.skillsSummary} ${c.classType}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -595,6 +565,7 @@ function renderCharacters() {
         <span class="badge ${c.faction === 'Hero' ? 'badge-hero' : 'badge-monster'}">${c.faction === 'Hero' ? 'ฮีโร่ (หินแดงฮีโร่)' : 'ปีศาจ (หินแดงปีศาจ)'}</span>
         <span class="badge badge-new">${escapeHtml(c.rarity || 'UR+')}</span>
         <span class="badge badge-rerun">${escapeHtml(c.classType || '-')}</span>
+        ${c.releasedOnGlobal ? `<span class="badge badge-confirmed">เข้า Global แล้ว</span>` : `<span class="badge badge-predicted">ยังไม่เข้า Global</span>`}
       </div>
       <div class="char-meta-row">
         <span>🇨🇳 CN: <b>${escapeHtml(c.cnRelease || '-')}</b></span>
@@ -602,8 +573,6 @@ function renderCharacters() {
         <span>🌐 Global: <b>${escapeHtml(c.globalRelease || '-')}</b></span>
       </div>
       <div class="char-skills">${escapeHtml(c.skillsSummary || '')}</div>
-      <div class="char-notes">💡 ${escapeHtml(c.metaNotes || '')}</div>
-      ${c.priority ? `<div class="proj-sub">ความน่ากด: <b>${escapeHtml(c.priority)}</b></div>` : ''}
     </article>
   `).join('');
 }
@@ -723,28 +692,37 @@ document.addEventListener('DOMContentLoaded', () => {
     showToast('แปลงกล่องเลือกหินแดง → หินแดงปีศาจ +1');
   });
 
-  // Orbs form
+  // Orbs form (restricted to characters already released on Global server)
   const orbForm = document.getElementById('orbForm');
   document.getElementById('btnAddOrbToggle').addEventListener('click', () => orbForm.classList.toggle('hidden'));
   document.getElementById('btnCancelOrb').addEventListener('click', () => orbForm.classList.add('hidden'));
   orbForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const nameTh = document.getElementById('orbNameTh').value.trim();
-    const nameEn = document.getElementById('orbNameEn').value.trim() || nameTh;
-    state.inventory.orbs.push({
-      id: 'orb-' + Date.now(),
-      characterName: nameEn,
-      characterNameTh: nameTh,
-      faction: document.getElementById('orbFaction').value,
-      rarity: document.getElementById('orbRarity').value,
-      count: Math.max(1, parseInt(document.getElementById('orbCount').value, 10) || 1),
-      note: document.getElementById('orbNote').value.trim()
-    });
-    orbForm.reset();
+    const charId = document.getElementById('orbCharSelect').value;
+    const ch = getCharById(charId);
+    if (!ch || !ch.releasedOnGlobal) {
+      return showToast('เลือกได้เฉพาะตัวละครที่เข้าเซิฟ Global แล้วเท่านั้น');
+    }
+    const addCount = Math.max(1, parseInt(document.getElementById('orbCount').value, 10) || 1);
+    const existing = state.inventory.orbs.find(o => o.characterId === ch.id);
+    if (existing) {
+      existing.count += addCount;
+    } else {
+      state.inventory.orbs.push({
+        id: 'orb-' + ch.id,
+        characterId: ch.id,
+        characterName: ch.name,
+        characterNameTh: ch.nameTh,
+        faction: ch.faction,
+        rarity: ch.rarity || 'UR+',
+        count: addCount
+      });
+    }
+    document.getElementById('orbCount').value = 1;
     orbForm.classList.add('hidden');
     renderOrbs();
     scheduleSave();
-    showToast('เพิ่มลูกแก้วเรียบร้อยแล้ว');
+    showToast(`เพิ่มลูกแก้ว ${ch.nameTh} +${addCount} เรียบร้อยแล้ว`);
   });
 
   // Tabs
@@ -805,99 +783,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // Character search & filter
   document.getElementById('charSearch').addEventListener('input', renderCharacters);
   document.getElementById('charFilterFaction').addEventListener('change', renderCharacters);
-
-  // Add Character form
-  const charForm = document.getElementById('charForm');
-  document.getElementById('btnAddCharToggle').addEventListener('click', () => charForm.classList.toggle('hidden'));
-  document.getElementById('btnCancelChar').addEventListener('click', () => charForm.classList.add('hidden'));
-  charForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const name = document.getElementById('chName').value.trim();
-    const nameTh = document.getElementById('chNameTh').value.trim();
-    const faction = document.getElementById('chFaction').value;
-    state.characters.unshift({
-      id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-ur-plus-' + Date.now(),
-      name,
-      nameTh,
-      rarity: 'UR+',
-      faction,
-      classType: document.getElementById('chClass').value.trim() || 'Unknown',
-      role: document.getElementById('chRole').value.trim() || '-',
-      isCore: document.getElementById('chIsCore').checked,
-      tier: document.getElementById('chTier').value,
-      cnRelease: document.getElementById('chCnRelease').value.trim() || '-',
-      globalRelease: document.getElementById('chGlobalRelease').value.trim() || '-',
-      stoneType: faction,
-      skillsSummary: document.getElementById('chSkills').value.trim() || '-',
-      metaNotes: document.getElementById('chMeta').value.trim() || '-',
-      priority: document.getElementById('chPriority').value.trim() || '-'
-    });
-    charForm.reset();
-    charForm.classList.add('hidden');
-    renderCharacters();
-    populateBannerCharSelect();
-    scheduleSave();
-    showToast('เพิ่มข้อมูลตัวละครใหม่แล้ว');
-  });
-
-  // Export JSON
-  document.getElementById('btnExportJson').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `opm_data_${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    showToast('ดาวน์โหลดไฟล์ JSON แล้ว');
-  });
-
-  // Import JSON
-  document.getElementById('inputImportJson').addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(reader.result);
-        if (!parsed.inventory || !Array.isArray(parsed.banners)) throw new Error('Invalid format');
-        state = parsed;
-        renderAll();
-        scheduleSave();
-        showToast('นำเข้าข้อมูล JSON สำเร็จ');
-      } catch (err) {
-        showToast('ไฟล์ JSON รูปแบบไม่ถูกต้อง');
-      }
-    };
-    reader.readAsText(file);
-  });
-
-  // Copy AI Summary
-  document.getElementById('btnCopyAi').addEventListener('click', async () => {
-    const inv = state.inventory;
-    const pulls = state.banners.filter(b => b.decision === 'pull' || b.decision === 'maybe').map(b => {
-      const ch = getCharById(b.characterId);
-      const tag = b.decision === 'pull' ? '[กดสุ่ม]' : '[เล็งไว้]';
-      return `- ${b.monthLabel} (${b.halfLabel}) ${tag} ${ch ? ch.nameTh + ' (' + ch.name + ')' : b.characterId} | ฝั่ง: ${ch?.faction || '-'} | ตั๋วที่วางไว้: ${b.plannedTickets}`;
-    }).join('\n');
-
-    const orbs = (inv.orbs || []).map(o => `${o.characterNameTh} x${o.count}`).join(', ') || 'ไม่มี';
-    const userLabel = currentUser ? ` (บัญชี: ${getDisplayUsername(currentUser)})` : '';
-
-    const text = [
-      `=== สรุปข้อมูล OPM_Plan${userLabel} ===`,
-      `ตั๋วดำ: ${inv.blackTickets} ใบ (รายได้ +${state.meta.ticketsPerHalfMonth}/ครึ่งเดือน, การันตี ${state.meta.pityTickets})`,
-      `หินแดงฮีโร่: ${inv.heroRedStones} | หินแดงปีศาจ: ${inv.monsterRedStones} | กล่องเลือกหินแดง: ${inv.redStoneSelectorBoxes}`,
-      `ลูกแก้วที่มี: ${orbs}`,
-      `\nแผนการกดตัวละคร:`,
-      pulls || '- ยังไม่ได้เลือกตัวละคร'
-    ].join('\n');
-
-    try {
-      await navigator.clipboard.writeText(text);
-      showToast('คัดลอกสรุปแผนให้ AI เรียบร้อย!');
-    } catch {
-      showToast('คัดลอกไม่สำเร็จ กรุณาลองใหม่');
-    }
-  });
 
   loadInitialData();
 });

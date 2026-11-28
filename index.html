@@ -16,23 +16,13 @@
       <div class="logo-badge">OPM</div>
       <div>
         <h1>OPM_Plan <span class="tag-server">GLOBAL UR+</span></h1>
-        <p class="subtitle">ระบบวางแผนตั๋วดำ หินแดง และตารางตู้ตัวละคร (Cloud Sync & AI-Ready)</p>
+        <p class="subtitle">ระบบวางแผนตั๋วดำ หินแดง และตารางตู้ตัวละคร</p>
       </div>
     </div>
     <div class="topbar-actions">
-      <span id="saveStatus" class="save-badge">กำลังโหลด...</span>
-
-      <!-- Auth UI -->
       <div id="authArea" class="auth-area">
         <button id="btnOpenAuth" class="btn btn-primary">🔐 เข้าสู่ระบบ / สมัคร</button>
       </div>
-
-      <button id="btnCopyAi" class="btn btn-accent" title="คัดลอกสรุปแผนและไอเทมเพื่อส่งให้ AI วิเคราะห์">📋 คัดลอกสรุปให้ AI</button>
-      <button id="btnExportJson" class="btn btn-ghost" title="ดาวน์โหลดไฟล์ JSON">⬇️ Export</button>
-      <label class="btn btn-ghost file-label" title="นำเข้าไฟล์ JSON">
-        ⬆️ Import
-        <input type="file" id="inputImportJson" accept=".json" hidden />
-      </label>
     </div>
   </header>
 
@@ -103,18 +93,8 @@
         </div>
         <div id="orbsList" class="orbs-list"></div>
         <form id="orbForm" class="inline-form hidden">
-          <input type="text" id="orbNameTh" placeholder="ชื่อภาษาไทย (เช่น กาโร่ UR)" required />
-          <input type="text" id="orbNameEn" placeholder="ชื่ออังกฤษ (เช่น Garou UR)" />
-          <select id="orbFaction">
-            <option value="Monster">ฝั่งปีศาจ (Monster)</option>
-            <option value="Hero">ฝั่งฮีโร่ (Hero)</option>
-          </select>
-          <select id="orbRarity">
-            <option value="UR+">UR+</option>
-            <option value="UR">UR</option>
-          </select>
-          <input type="number" id="orbCount" value="1" min="1" style="width:72px" />
-          <input type="text" id="orbNote" placeholder="หมายเหตุ" />
+          <select id="orbCharSelect" required></select>
+          <input type="number" id="orbCount" value="1" min="1" style="width:80px" title="จำนวนลูกแก้ว" />
           <button type="submit" class="btn btn-sm btn-accent">บันทึก</button>
           <button type="button" id="btnCancelOrb" class="btn btn-sm btn-ghost">ยกเลิก</button>
         </form>
@@ -214,39 +194,8 @@
               <option value="Monster">ฝั่งปีศาจ (หินแดงปีศาจ)</option>
               <option value="CORE">เฉพาะตัวคอร์ (CORE)</option>
             </select>
-            <button id="btnAddCharToggle" class="btn btn-accent">+ เพิ่มตัวละครใหม่</button>
           </div>
         </div>
-
-        <!-- Add Character Form -->
-        <form id="charForm" class="card-form hidden">
-          <h3>เพิ่มข้อมูลตัวละคร UR+ (เช่น ตัวใหม่ที่เพิ่งเข้าเซิฟจีน)</h3>
-          <div class="form-grid">
-            <input type="text" id="chName" placeholder="ชื่ออังกฤษ (เช่น Genos)" required />
-            <input type="text" id="chNameTh" placeholder="ชื่อไทย (เช่น เจนอส)" required />
-            <select id="chFaction">
-              <option value="Monster">ฝั่งปีศาจ (Monster)</option>
-              <option value="Hero">ฝั่งฮีโร่ (Hero)</option>
-            </select>
-            <input type="text" id="chClass" placeholder="สาย (Grappler / Esper / Hi-Tech / Duelist)" />
-            <select id="chTier">
-              <option value="S+">S+</option>
-              <option value="S">S</option>
-              <option value="A">A</option>
-            </select>
-            <label class="checkbox-inline"><input type="checkbox" id="chIsCore" /> เป็นตัวคอร์ (CORE)</label>
-            <input type="text" id="chCnRelease" placeholder="เข้า CN (เช่น 2026-12)" />
-            <input type="text" id="chGlobalRelease" placeholder="คาดเดา Global (เช่น 2027-04)" />
-            <input type="text" id="chRole" placeholder="บทบาทหลัก" />
-            <input type="text" id="chPriority" placeholder="ความน่ากด (เช่น สูงมาก)" />
-          </div>
-          <textarea id="chSkills" rows="2" placeholder="สรุปความสามารถ / สกิลเด่น"></textarea>
-          <textarea id="chMeta" rows="2" placeholder="หมายเหตุเมต้า / คำแนะนำ"></textarea>
-          <div class="form-actions">
-            <button type="submit" class="btn btn-accent">บันทึกตัวละคร</button>
-            <button type="button" id="btnCancelChar" class="btn btn-ghost">ยกเลิก</button>
-          </div>
-        </form>
 
         <div id="charGrid" class="char-grid"></div>
       </div>
@@ -294,11 +243,6 @@
       </p>
     </div>
   </div>
-
-  <footer class="footer">
-    <span>OPM_Plan • รองรับ GitHub Pages + Supabase Cloud + ไฟล์ JSON สำหรับ AI</span>
-    <span id="footerUpdated"></span>
-  </footer>
 
   <div id="toast" class="toast hidden"></div>
 
