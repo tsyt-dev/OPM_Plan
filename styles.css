@@ -634,9 +634,16 @@ textarea {
 .badge-core { background: linear-gradient(135deg, #facc15, #f97316); color: #0b0e14; }
 .badge-tier { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
 
+.decision-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
 .decision-group {
   display: flex;
   gap: 4px;
+  flex-wrap: wrap;
 }
 
 .dec-btn {
@@ -654,6 +661,9 @@ textarea {
 .dec-btn.active-skip { background: #334155; color: #f8fafc; border-color: #64748b; }
 .dec-btn.active-maybe { background: #0369a1; color: #e0f2fe; border-color: #38bdf8; }
 .dec-btn.active-pull { background: var(--accent); color: #0b0e14; border-color: var(--accent); }
+.dec-btn.active-pass1 { background: #16a34a; color: #f0fdf4; border-color: #4ade80; }
+.dec-btn.active-pass2 { background: #9333ea; color: #faf5ff; border-color: #c084fc; }
+.dec-btn.active-pass3 { background: #dc2626; color: #fef2f2; border-color: #f87171; }
 
 .ticket-input {
   width: 72px;

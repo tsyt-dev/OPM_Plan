@@ -48,16 +48,59 @@ function initSupabase() {
   supabaseClient = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
 }
 
-// Keep characters synced with template and merge any newly added banners
+function isBannerExpired(banner, now = new Date()) {
+  if (!banner || !banner.month || !banner.month.includes('-')) return false;
+  const [yStr, mStr] = banner.month.split('-');
+  const year = parseInt(yStr, 10);
+  const month = parseInt(mStr, 10);
+  if (!year || !month) return false;
+
+  // ต้นเดือนหมดวันที่ 15 เวลา 23:59:59, กลางเดือนหมดวันสุดท้ายของเดือน เวลา 23:59:59
+  const endDate = banner.half === 'early'
+    ? new Date(year, month - 1, 15, 23, 59, 59, 999)
+    : new Date(year, month, 0, 23, 59, 59, 999);
+
+  return now > endDate;
+}
+
+function pruneExpiredBanners(plan) {
+  if (!plan || !Array.isArray(plan.banners)) return false;
+  const before = plan.banners.length;
+  plan.banners = plan.banners.filter(b => !isBannerExpired(b));
+  return plan.banners.length !== before;
+}
+
+function isPullDecision(dec) {
+  return dec === 'pull' || dec === 'pass1' || dec === 'pass2' || dec === 'pass3';
+}
+
+function getDecisionLabel(dec) {
+  const labels = {
+    pull: 'กดสุ่ม',
+    pass1: 'พาส 1',
+    pass2: 'พาส 2',
+    pass3: 'พาส 3'
+  };
+  return labels[dec] || '';
+}
+
+function getDefaultTicketsForDecision(dec, pity) {
+  if (dec === 'pass3') return pity * 3;
+  if (dec === 'pass2') return pity * 2;
+  if (dec === 'pass1' || dec === 'pull') return pity;
+  return pity;
+}
+
+// Keep characters synced with template, merge new banners, and auto-remove expired banners
 function mergeWithTemplate(userPlan, template) {
   if (!template) return userPlan;
   const merged = JSON.parse(JSON.stringify(userPlan));
   merged.characters = JSON.parse(JSON.stringify(template.characters || []));
-  merged.banners = merged.banners || [];
+  merged.banners = (merged.banners || []).filter(b => !isBannerExpired(b));
 
   const existingBannerIds = new Set(merged.banners.map(b => b.id));
   for (const bn of (template.banners || [])) {
-    if (!existingBannerIds.has(bn.id)) {
+    if (!isBannerExpired(bn) && !existingBannerIds.has(bn.id)) {
       merged.banners.push(bn);
     }
   }
@@ -73,7 +116,9 @@ function buildFreshUserPlan(template) {
     redStoneSelectorBoxes: 0,
     orbs: []
   };
-  copy.banners = (copy.banners || []).map(b => ({ ...b, decision: 'skip' }));
+  copy.banners = (copy.banners || [])
+    .filter(b => !isBannerExpired(b))
+    .map(b => ({ ...b, decision: 'skip' }));
   return copy;
 }
 
@@ -103,7 +148,11 @@ async function loadCloudPlan(user) {
   if (error) throw error;
 
   if (data && data.plan_data) {
+    const hadExpired = (data.plan_data.banners || []).some(b => isBannerExpired(b));
     state = mergeWithTemplate(data.plan_data, defaultTemplate);
+    if (hadExpired) {
+      await saveToCloudNow();
+    }
   } else {
     state = buildFreshUserPlan(defaultTemplate);
     await saveToCloudNow();
@@ -181,11 +230,17 @@ async function loadInitialData() {
   renderAuthArea();
   if (localServerOnline) {
     state = JSON.parse(JSON.stringify(defaultTemplate));
+    if (pruneExpiredBanners(state)) {
+      scheduleSave();
+    }
     document.getElementById('storageHint').innerHTML =
       `โหมด Local • แก้ไขจำนวนได้ทันที ระบบจะบันทึกอัตโนมัติ`;
   } else {
     const cached = localStorage.getItem(LOCAL_STORAGE_KEY);
     state = cached ? mergeWithTemplate(JSON.parse(cached), defaultTemplate) : buildFreshUserPlan(defaultTemplate);
+    if (pruneExpiredBanners(state)) {
+      scheduleSave();
+    }
     document.getElementById('storageHint').innerHTML =
       `โหมด Guest • ข้อมูลเก็บไว้ในเบราว์เซอร์เครื่องนี้ (กด <b>เข้าสู่ระบบ / สมัคร</b> เพื่อซิงค์ข้ามอุปกรณ์)`;
   }
@@ -411,6 +466,8 @@ function renderPlanner() {
   const defaultIncome = Number(state.meta.ticketsPerHalfMonth ?? 36);
   const defaultPity = Number(state.meta.pityTickets ?? 180);
 
+  pruneExpiredBanners(state);
+
   state.banners.sort((a, b) => {
     if (a.month !== b.month) return a.month.localeCompare(b.month);
     return a.half === 'early' ? -1 : 1;
@@ -433,13 +490,14 @@ function renderPlanner() {
       isCore: false
     };
 
+    const activePull = isPullDecision(b.decision);
     const income = Number(b.ticketIncome ?? defaultIncome);
     const beforePull = runningTickets + income;
-    const spend = b.decision === 'pull' ? Number(b.plannedTickets ?? defaultPity) : 0;
+    const spend = activePull ? Number(b.plannedTickets ?? getDefaultTicketsForDecision(b.decision, defaultPity)) : 0;
     const afterPull = beforePull - spend;
     const isDeficit = afterPull < 0;
 
-    if (b.decision === 'pull') {
+    if (activePull) {
       totalPulls++;
       totalSpent += spend;
       if (ch.faction === 'Hero') needHeroStones++;
@@ -449,7 +507,7 @@ function renderPlanner() {
 
     runningTickets = afterPull;
 
-    const rowClass = isDeficit ? 'row-deficit' : (b.decision === 'pull' ? 'row-pull' : (b.decision === 'maybe' ? 'row-maybe' : ''));
+    const rowClass = isDeficit ? 'row-deficit' : (activePull ? 'row-pull' : (b.decision === 'maybe' ? 'row-maybe' : ''));
 
     return `
       <tr class="${rowClass}">
@@ -465,30 +523,35 @@ function renderPlanner() {
           <div style="margin-top:4px">
             <span class="badge ${b.bannerType === 'new' ? 'badge-new' : 'badge-rerun'}">${b.bannerType === 'new' ? 'ตัวใหม่' : 'รีรัน'}</span>
             <span class="badge ${b.confidence === 'confirmed' ? 'badge-confirmed' : 'badge-predicted'}">${b.confidence === 'confirmed' ? 'ตารางจริง' : 'คาดเดา'}</span>
+            <span class="badge ${ch.faction === 'Hero' ? 'badge-hero' : 'badge-monster'}">${ch.faction === 'Hero' ? 'หินแดงฮีโร่' : 'หินแดงปีศาจ'}</span>
             ${ch.isCore ? `<span class="badge badge-core">CORE</span>` : ''}
             ${ch.tier ? `<span class="badge badge-tier">${escapeHtml(ch.tier)}</span>` : ''}
           </div>
+          <div class="proj-sub" style="margin-top:4px;">${escapeHtml(ch.role || '')}</div>
           <input class="note-input" type="text" value="${escapeAttr(b.notes || '')}" placeholder="เพิ่มหมายเหตุ..." onchange="updateBannerNote(${idx}, this.value)" />
         </td>
         <td>
-          <span class="badge ${ch.faction === 'Hero' ? 'badge-hero' : 'badge-monster'}">${ch.faction === 'Hero' ? 'หินแดงฮีโร่' : 'หินแดงปีศาจ'}</span>
-          <div class="proj-sub" style="margin-top:4px; max-width:250px;">${escapeHtml(ch.role || '')}</div>
-        </td>
-        <td>
-          <div class="decision-group">
-            <button class="dec-btn ${b.decision === 'skip' ? 'active-skip' : ''}" onclick="setDecision(${idx}, 'skip')">ข้าม</button>
-            <button class="dec-btn ${b.decision === 'maybe' ? 'active-maybe' : ''}" onclick="setDecision(${idx}, 'maybe')">เล็งไว้</button>
-            <button class="dec-btn ${b.decision === 'pull' ? 'active-pull' : ''}" onclick="setDecision(${idx}, 'pull')">กดสุ่ม</button>
+          <div class="decision-stack">
+            <div class="decision-group">
+              <button class="dec-btn ${b.decision === 'skip' ? 'active-skip' : ''}" onclick="setDecision(${idx}, 'skip')">ข้าม</button>
+              <button class="dec-btn ${b.decision === 'maybe' ? 'active-maybe' : ''}" onclick="setDecision(${idx}, 'maybe')">เล็งไว้</button>
+              <button class="dec-btn ${b.decision === 'pull' ? 'active-pull' : ''}" onclick="setDecision(${idx}, 'pull')">กดสุ่ม</button>
+            </div>
+            <div class="decision-group">
+              <button class="dec-btn ${b.decision === 'pass1' ? 'active-pass1' : ''}" onclick="setDecision(${idx}, 'pass1')">พาส 1</button>
+              <button class="dec-btn ${b.decision === 'pass2' ? 'active-pass2' : ''}" onclick="setDecision(${idx}, 'pass2')">พาส 2</button>
+              <button class="dec-btn ${b.decision === 'pass3' ? 'active-pass3' : ''}" onclick="setDecision(${idx}, 'pass3')">พาส 3</button>
+            </div>
           </div>
         </td>
         <td>
-          <input type="number" class="ticket-input" min="0" value="${b.plannedTickets ?? defaultPity}" ${b.decision !== 'pull' ? 'disabled' : ''} onchange="updatePlannedTickets(${idx}, this.value)" title="ปรับจำนวนตั๋วที่ใช้จริง (เช่น ได้ก่อนการันตี)" />
+          <input type="number" class="ticket-input" min="0" value="${b.plannedTickets ?? defaultPity}" ${!activePull ? 'disabled' : ''} onchange="updatePlannedTickets(${idx}, this.value)" title="ปรับจำนวนตั๋วที่ใช้จริง (เช่น ได้ก่อนการันตี)" />
         </td>
         <td>
-          <div class="proj-flow" style="color:${isDeficit ? '#fca5a5' : (b.decision === 'pull' ? '#facc15' : '#86efac')}">
+          <div class="proj-flow" style="color:${isDeficit ? '#fca5a5' : (activePull ? '#facc15' : '#86efac')}">
             ${beforePull} → ${afterPull} ใบ
           </div>
-          ${isDeficit ? `<div class="deficit-tag">⚠️ ขาด ${Math.abs(afterPull)} ใบ!</div>` : (b.decision === 'pull' ? `<div class="proj-sub">ใช้ ${spend} ใบ</div>` : `<div class="proj-sub">สะสมต่อ</div>`)}
+          ${isDeficit ? `<div class="deficit-tag">⚠️ ขาด ${Math.abs(afterPull)} ใบ!</div>` : (activePull ? `<div class="proj-sub">${getDecisionLabel(b.decision)} • ใช้ ${spend} ใบ</div>` : `<div class="proj-sub">สะสมต่อ</div>`)}
         </td>
       </tr>
     `;
@@ -583,7 +646,11 @@ function populateBannerCharSelect() {
 
 // Inline handlers
 window.setDecision = (idx, decision) => {
+  const pity = Number(state.meta.pityTickets ?? 180);
   state.banners[idx].decision = decision;
+  if (isPullDecision(decision)) {
+    state.banners[idx].plannedTickets = getDefaultTicketsForDecision(decision, pity);
+  }
   renderPlanner();
   scheduleSave();
 };
