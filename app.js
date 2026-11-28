@@ -433,13 +433,13 @@ function renderInventory() {
   document.getElementById('invSelectorBoxes').value = inv.redStoneSelectorBoxes ?? 0;
 
   const totalStones = inv.heroRedStones + inv.monsterRedStones + inv.redStoneSelectorBoxes;
-  const maxHero = inv.heroRedStones + inv.redStoneSelectorBoxes;
-  const maxMonster = inv.monsterRedStones + inv.redStoneSelectorBoxes;
+  const maxHero = Math.floor((inv.heroRedStones + inv.redStoneSelectorBoxes) / 4);
+  const maxMonster = Math.floor((inv.monsterRedStones + inv.redStoneSelectorBoxes) / 4);
 
   document.getElementById('stoneSummary').innerHTML = `
     <span class="pill">รวมหินแดงทั้งหมด: <b>${totalStones}</b> เม็ด</span>
-    <span class="pill" style="color:#7dd3fc">ทำฮีโร่ได้สูงสุด: <b>${maxHero}</b></span>
-    <span class="pill" style="color:#d8b4fe">ทำปีศาจได้สูงสุด: <b>${maxMonster}</b></span>
+    <span class="pill" style="color:#7dd3fc">ปลุกฮีโร่ได้สูงสุด: <b>${maxHero}</b> ตัว (ใช้ 4 เม็ด/ตัว)</span>
+    <span class="pill" style="color:#d8b4fe">ปลุกปีศาจได้สูงสุด: <b>${maxMonster}</b> ตัว (ใช้ 4 เม็ด/ตัว)</span>
   `;
 }
 
@@ -526,8 +526,8 @@ function renderPlanner() {
     if (activePull) {
       totalPulls++;
       totalSpent += spend;
-      if (ch.faction === 'Hero') needHeroStones++;
-      else needMonsterStones++;
+      if (ch.faction === 'Hero') needHeroStones += 4;
+      else needMonsterStones += 4;
     }
     if (isDeficit) hasDeficit = true;
 
@@ -597,6 +597,10 @@ function renderPlanner() {
 
   const heroShortfall = Math.max(0, needHeroStones - inv.heroRedStones);
   const monsterShortfall = Math.max(0, needMonsterStones - inv.monsterRedStones);
+  const totalStonesNeeded = needHeroStones + needMonsterStones;
+  const totalOrbsNeeded = totalPulls;
+  const totalOrbsHave = (state.inventory.orbs || []).reduce((sum, o) => sum + (o.count || 1), 0);
+  const orbShortfall = Math.max(0, totalOrbsNeeded - totalOrbsHave);
   const boxesNeeded = heroShortfall + monsterShortfall;
   const stonesOk = boxesNeeded <= inv.redStoneSelectorBoxes;
 
@@ -614,11 +618,15 @@ function renderPlanner() {
       <div class="sum-val ${hasWeaponDeficit ? 'warn' : (totalWeaponPulls > 0 ? 'gold' : 'ok')}">${totalWeaponPulls} ชิ้น (${totalWeaponSpent} ใบ) • เหลือ ${runningWeaponTickets}</div>
     </div>
     <div class="sum-box">
-      <div class="sum-title">หินแดงฮีโร่ที่ต้องใช้ / มี</div>
+      <div class="sum-title">🔮 ลูกแก้วที่ต้องใช้ / มี</div>
+      <div class="sum-val ${orbShortfall > 0 ? 'warn' : (totalOrbsNeeded > 0 ? 'gold' : 'ok')}">${totalOrbsNeeded} / ${totalOrbsHave} ลูก ${orbShortfall > 0 ? '⚠️ ขาด ' + orbShortfall + ' ลูก' : (totalOrbsNeeded > 0 ? '✓ พอ' : '')}</div>
+    </div>
+    <div class="sum-box">
+      <div class="sum-title">หินแดงฮีโร่ที่ต้องใช้ / มี (4 เม็ด/ตัว)</div>
       <div class="sum-val ${heroShortfall > 0 ? 'gold' : 'ok'}">${needHeroStones} / ${inv.heroRedStones} เม็ด</div>
     </div>
     <div class="sum-box">
-      <div class="sum-title">หินแดงปีศาจที่ต้องใช้ / มี</div>
+      <div class="sum-title">หินแดงปีศาจที่ต้องใช้ / มี (4 เม็ด/ตัว)</div>
       <div class="sum-val ${monsterShortfall > 0 ? 'gold' : 'ok'}">${needMonsterStones} / ${inv.monsterRedStones} เม็ด</div>
     </div>
     <div class="sum-box">
