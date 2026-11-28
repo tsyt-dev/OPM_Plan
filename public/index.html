@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OPM_Plan — วางแผนสุ่มตัวละคร UR+ (Global)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="logo-badge">OPM</div>
+      <div>
+        <h1>OPM_Plan <span class="tag-server">GLOBAL UR+</span></h1>
+        <p class="subtitle">ระบบวางแผนตั๋วดำ หินแดง และตารางตู้ตัวละคร (ซิงค์ไฟล์ AI อัตโนมัติ)</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="saveStatus" class="save-badge">กำลังโหลด...</span>
+      <button id="btnCopyAi" class="btn btn-accent" title="คัดลอกสรุปแผนและไอเทมเพื่อส่งให้ AI วิเคราะห์">📋 คัดลอกสรุปให้ AI</button>
+      <button id="btnExportJson" class="btn btn-ghost" title="ดาวน์โหลดไฟล์ JSON">⬇️ Export JSON</button>
+      <label class="btn btn-ghost file-label" title="นำเข้าไฟล์ JSON">
+        ⬆️ Import JSON
+        <input type="file" id="inputImportJson" accept=".json" hidden />
+      </label>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Inventory Section -->
+    <section class="panel inventory-panel">
+      <div class="panel-header">
+        <div>
+          <h2>🎒 ไอเทมของฉันในตอนนี้</h2>
+          <p class="muted">แก้ไขจำนวนได้ทันที ข้อมูลจะถูกบันทึกลง <code>data/opm_data.json</code> เพื่อให้ AI อ่านได้เสมอ</p>
+        </div>
+        <div class="stone-summary" id="stoneSummary"></div>
+      </div>
+
+      <div class="inventory-grid">
+        <div class="inv-card card-tickets">
+          <div class="inv-label">🎟️ ตั๋วดำ (Black Tickets)</div>
+          <div class="inv-desc">ใช้สุ่มตัวละคร (การันตี 180 ใบ)</div>
+          <div class="counter-row">
+            <button class="btn-step" data-field="blackTickets" data-delta="-10">-10</button>
+            <button class="btn-step" data-field="blackTickets" data-delta="-1">-1</button>
+            <input type="number" id="invBlackTickets" min="0" />
+            <button class="btn-step" data-field="blackTickets" data-delta="1">+1</button>
+            <button class="btn-step" data-field="blackTickets" data-delta="36">+36</button>
+          </div>
+        </div>
+
+        <div class="inv-card card-hero">
+          <div class="inv-label">🔴 หินแดงฮีโร่</div>
+          <div class="inv-desc">ปลุกพลังตัวละครฝั่งฮีโร่</div>
+          <div class="counter-row">
+            <button class="btn-step" data-field="heroRedStones" data-delta="-1">-1</button>
+            <input type="number" id="invHeroStones" min="0" />
+            <button class="btn-step" data-field="heroRedStones" data-delta="1">+1</button>
+          </div>
+        </div>
+
+        <div class="inv-card card-monster">
+          <div class="inv-label">🟣 หินแดงปีศาจ</div>
+          <div class="inv-desc">ปลุกพลังตัวละครฝั่งปีศาจ</div>
+          <div class="counter-row">
+            <button class="btn-step" data-field="monsterRedStones" data-delta="-1">-1</button>
+            <input type="number" id="invMonsterStones" min="0" />
+            <button class="btn-step" data-field="monsterRedStones" data-delta="1">+1</button>
+          </div>
+        </div>
+
+        <div class="inv-card card-box">
+          <div class="inv-label">📦 กล่องเลือกหินแดง</div>
+          <div class="inv-desc">เปลี่ยนเป็นหินแดงฮีโร่หรือปีศาจได้</div>
+          <div class="counter-row">
+            <button class="btn-step" data-field="redStoneSelectorBoxes" data-delta="-1">-1</button>
+            <input type="number" id="invSelectorBoxes" min="0" />
+            <button class="btn-step" data-field="redStoneSelectorBoxes" data-delta="1">+1</button>
+          </div>
+          <div class="convert-row">
+            <button id="btnConvertHero" class="btn-mini">แปลงเป็นฮีโร่</button>
+            <button id="btnConvertMonster" class="btn-mini">แปลงเป็นปีศาจ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Orbs Sub-panel -->
+      <div class="orbs-box">
+        <div class="orbs-header">
+          <h3>🔮 ลูกแก้วตัวละครที่มี (Orbs)</h3>
+          <button id="btnAddOrbToggle" class="btn btn-sm btn-ghost">+ เพิ่มลูกแก้ว</button>
+        </div>
+        <div id="orbsList" class="orbs-list"></div>
+        <form id="orbForm" class="inline-form hidden">
+          <input type="text" id="orbNameTh" placeholder="ชื่อภาษาไทย (เช่น กาโร่ UR)" required />
+          <input type="text" id="orbNameEn" placeholder="ชื่ออังกฤษ (เช่น Garou UR)" />
+          <select id="orbFaction">
+            <option value="Monster">ฝั่งปีศาจ (Monster)</option>
+            <option value="Hero">ฝั่งฮีโร่ (Hero)</option>
+          </select>
+          <select id="orbRarity">
+            <option value="UR+">UR+</option>
+            <option value="UR">UR</option>
+          </select>
+          <input type="number" id="orbCount" value="1" min="1" style="width:72px" />
+          <input type="text" id="orbNote" placeholder="หมายเหตุ" />
+          <button type="submit" class="btn btn-sm btn-accent">บันทึก</button>
+          <button type="button" id="btnCancelOrb" class="btn btn-sm btn-ghost">ยกเลิก</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs">
+      <button class="tab active" data-tab="planner">📅 ตารางตู้ UR+ & คำนวณตั๋วดำ</button>
+      <button class="tab" data-tab="characters">📖 ฐานข้อมูลตัวละคร UR+ (CN / Global)</button>
+    </nav>
+
+    <!-- Tab 1: Banner Schedule & Planner -->
+    <section id="tab-planner" class="tab-content active">
+      <div class="panel">
+        <div class="panel-header wrap">
+          <div>
+            <h2>📅 ตารางตู้ตัวละคร UR+ (ยืนยันแล้ว & คาดเดา)</h2>
+            <p class="muted">คลิกเลือก <b>กดสุ่ม / เล็งไว้ / ข้าม</b> และปรับจำนวนตั๋วที่ใช้จริงได้หากได้ก่อนการันตี</p>
+          </div>
+          <div class="planner-controls">
+            <label class="inline-setting">
+              รายได้/ครึ่งเดือน:
+              <input type="number" id="settingIncome" min="0" value="36" /> ใบ
+            </label>
+            <label class="inline-setting">
+              การันตี:
+              <input type="number" id="settingPity" min="1" value="180" /> ใบ
+            </label>
+            <button id="btnAddBannerToggle" class="btn btn-accent">+ เพิ่มตู้ / เดือนคาดเดา</button>
+          </div>
+        </div>
+
+        <!-- Simulation Summary Strip -->
+        <div id="planSummaryStrip" class="summary-strip"></div>
+
+        <!-- Add Banner Form -->
+        <form id="bannerForm" class="card-form hidden">
+          <h3>เพิ่มรอบตู้สุ่มใหม่ (จริง หรือ คาดเดา)</h3>
+          <div class="form-grid">
+            <input type="month" id="banMonth" required />
+            <select id="banHalf">
+              <option value="early">ต้นเดือน (ตัวใหม่)</option>
+              <option value="mid">กลางเดือน (รีรัน)</option>
+            </select>
+            <select id="banCharId" required></select>
+            <select id="banType">
+              <option value="new">ตัวใหม่ (New)</option>
+              <option value="rerun">รีรัน (Rerun)</option>
+            </select>
+            <select id="banConfidence">
+              <option value="predicted">คาดเดา (Predicted)</option>
+              <option value="confirmed">ข้อมูลจริง / ยืนยัน (Confirmed)</option>
+            </select>
+            <input type="number" id="banIncome" value="36" min="0" placeholder="รายได้ตั๋วรอบนี้" />
+            <input type="text" id="banNotes" placeholder="หมายเหตุเพิ่มเติม" />
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-accent">เพิ่มเข้าตาราง</button>
+            <button type="button" id="btnCancelBanner" class="btn btn-ghost">ยกเลิก</button>
+          </div>
+        </form>
+
+        <!-- Banner Table -->
+        <div class="table-wrap">
+          <table class="banner-table">
+            <thead>
+              <tr>
+                <th>ช่วงเวลา</th>
+                <th>ตัวละคร & สถานะตู้</th>
+                <th>ฝั่ง / ความสามารถเด่น</th>
+                <th>การตัดสินใจ</th>
+                <th>ตั๋วที่ใช้</th>
+                <th>ตั๋วดำคาดการณ์</th>
+                <th>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="bannerTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Character Reference -->
+    <section id="tab-characters" class="tab-content">
+      <div class="panel">
+        <div class="panel-header wrap">
+          <div>
+            <h2>📖 อ้างอิงความสามารถตัวละคร UR+ (เซิฟจีน & Global)</h2>
+            <p class="muted">เซิฟ Global ตามหลังเซิฟจีนประมาณ 4 เดือน (ข้อมูลล่าสุดถึง UR+ Phoenix Man)</p>
+          </div>
+          <div class="char-controls">
+            <input type="search" id="charSearch" placeholder="ค้นหาชื่อตัวละคร หรือสกิล..." />
+            <select id="charFilterFaction">
+              <option value="ALL">ทุกฝั่ง</option>
+              <option value="Hero">ฝั่งฮีโร่ (หินแดงฮีโร่)</option>
+              <option value="Monster">ฝั่งปีศาจ (หินแดงปีศาจ)</option>
+              <option value="CORE">เฉพาะตัวคอร์ (CORE)</option>
+            </select>
+            <button id="btnAddCharToggle" class="btn btn-accent">+ เพิ่มตัวละครใหม่</button>
+          </div>
+        </div>
+
+        <!-- Add Character Form -->
+        <form id="charForm" class="card-form hidden">
+          <h3>เพิ่มข้อมูลตัวละคร UR+ (เช่น ตัวใหม่ที่เพิ่งเข้าเซิฟจีน)</h3>
+          <div class="form-grid">
+            <input type="text" id="chName" placeholder="ชื่ออังกฤษ (เช่น Genos)" required />
+            <input type="text" id="chNameTh" placeholder="ชื่อไทย (เช่น เจนอส)" required />
+            <select id="chFaction">
+              <option value="Monster">ฝั่งปีศาจ (Monster)</option>
+              <option value="Hero">ฝั่งฮีโร่ (Hero)</option>
+            </select>
+            <input type="text" id="chClass" placeholder="สาย (Grappler / Esper / Hi-Tech / Duelist)" />
+            <select id="chTier">
+              <option value="S+">S+</option>
+              <option value="S">S</option>
+              <option value="A">A</option>
+            </select>
+            <label class="checkbox-inline"><input type="checkbox" id="chIsCore" /> เป็นตัวคอร์ (CORE)</label>
+            <input type="text" id="chCnRelease" placeholder="เข้า CN (เช่น 2026-12)" />
+            <input type="text" id="chGlobalRelease" placeholder="คาดเดา Global (เช่น 2027-04)" />
+            <input type="text" id="chRole" placeholder="บทบาทหลัก" />
+            <input type="text" id="chPriority" placeholder="ความน่ากด (เช่น สูงมาก)" />
+          </div>
+          <textarea id="chSkills" rows="2" placeholder="สรุปความสามารถ / สกิลเด่น"></textarea>
+          <textarea id="chMeta" rows="2" placeholder="หมายเหตุเมต้า / คำแนะนำ"></textarea>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-accent">บันทึกตัวละคร</button>
+            <button type="button" id="btnCancelChar" class="btn btn-ghost">ยกเลิก</button>
+          </div>
+        </form>
+
+        <div id="charGrid" class="char-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>OPM_Plan • เก็บข้อมูลใน <code>data/opm_data.json</code> (AI-Readable)</span>
+    <span id="footerUpdated"></span>
+  </footer>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
