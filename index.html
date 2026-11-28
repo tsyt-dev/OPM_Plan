@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <header class="topbar">
@@ -15,15 +16,21 @@
       <div class="logo-badge">OPM</div>
       <div>
         <h1>OPM_Plan <span class="tag-server">GLOBAL UR+</span></h1>
-        <p class="subtitle">ระบบวางแผนตั๋วดำ หินแดง และตารางตู้ตัวละคร (ซิงค์ไฟล์ AI อัตโนมัติ)</p>
+        <p class="subtitle">ระบบวางแผนตั๋วดำ หินแดง และตารางตู้ตัวละคร (Cloud Sync & AI-Ready)</p>
       </div>
     </div>
     <div class="topbar-actions">
       <span id="saveStatus" class="save-badge">กำลังโหลด...</span>
+
+      <!-- Auth UI -->
+      <div id="authArea" class="auth-area">
+        <button id="btnOpenAuth" class="btn btn-primary">🔐 เข้าสู่ระบบ / สมัคร</button>
+      </div>
+
       <button id="btnCopyAi" class="btn btn-accent" title="คัดลอกสรุปแผนและไอเทมเพื่อส่งให้ AI วิเคราะห์">📋 คัดลอกสรุปให้ AI</button>
-      <button id="btnExportJson" class="btn btn-ghost" title="ดาวน์โหลดไฟล์ JSON">⬇️ Export JSON</button>
+      <button id="btnExportJson" class="btn btn-ghost" title="ดาวน์โหลดไฟล์ JSON">⬇️ Export</button>
       <label class="btn btn-ghost file-label" title="นำเข้าไฟล์ JSON">
-        ⬆️ Import JSON
+        ⬆️ Import
         <input type="file" id="inputImportJson" accept=".json" hidden />
       </label>
     </div>
@@ -32,10 +39,10 @@
   <main class="container">
     <!-- Inventory Section -->
     <section class="panel inventory-panel">
-      <div class="panel-header">
+      <div class="panel-header wrap">
         <div>
           <h2>🎒 ไอเทมของฉันในตอนนี้</h2>
-          <p class="muted">แก้ไขจำนวนได้ทันที ข้อมูลจะถูกบันทึกลง <code>data/opm_data.json</code> เพื่อให้ AI อ่านได้เสมอ</p>
+          <p class="muted" id="storageHint">แก้ไขจำนวนได้ทันที ระบบจะบันทึกอัตโนมัติ (เข้าสู่ระบบเพื่อซิงค์ข้ามอุปกรณ์)</p>
         </div>
         <div class="stone-summary" id="stoneSummary"></div>
       </div>
@@ -246,13 +253,56 @@
     </section>
   </main>
 
+  <!-- Auth Modal (Username + Password >= 6 chars) -->
+  <div id="authModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>🔐 บัญชีผู้ใช้ OPM_Plan</h3>
+        <button id="btnCloseAuth" class="btn-danger-icon" title="ปิด">✕</button>
+      </div>
+
+      <div id="authCloudNotice" class="notice-box hidden">
+        ⚠️ ยังไม่ได้ตั้งค่า <code>SUPABASE_URL</code> และ <code>SUPABASE_ANON_KEY</code> ในไฟล์ <code>config.js</code><br/>
+        ดูคู่มือตั้งค่าฟรีได้ที่ <code>docs/DEPLOY_GUIDE.md</code> (ระหว่างนี้ใช้งานและบันทึกในเครื่องได้ตามปกติ)
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-auth-mode="login">เข้าสู่ระบบ</button>
+        <button type="button" class="auth-tab" data-auth-mode="register">สมัครสมาชิกใหม่</button>
+      </div>
+
+      <form id="authForm" class="auth-form">
+        <label>
+          <span>ชื่อผู้ใช้ (Username)</span>
+          <input type="text" id="authUsername" placeholder="ภาษาอังกฤษหรือตัวเลข 3-24 ตัว (เช่น lex01)" autocomplete="username" required />
+        </label>
+        <label>
+          <span>รหัสผ่าน (Password)</span>
+          <input type="password" id="authPassword" placeholder="อย่างน้อย 6 ตัวอักษร" minlength="6" autocomplete="current-password" required />
+        </label>
+        <label id="authConfirmWrap" class="hidden">
+          <span>ยืนยันรหัสผ่าน (Confirm Password)</span>
+          <input type="password" id="authConfirm" placeholder="พิมพ์รหัสผ่านอีกครั้ง" minlength="6" autocomplete="new-password" />
+        </label>
+        <div id="authError" class="auth-error hidden"></div>
+        <button type="submit" id="btnAuthSubmit" class="btn btn-accent btn-full">เข้าสู่ระบบ</button>
+      </form>
+
+      <p class="auth-hint">
+        สมัครง่าย ใช้แค่ <b>Username + Password (ขั้นต่ำ 6 หลัก)</b> ไม่ต้องใช้อีเมล<br/>
+        ข้อมูลไอเทมและแผนของคุณจะถูกซิงค์ขึ้นคลาวด์ส่วนตัวอัตโนมัติ
+      </p>
+    </div>
+  </div>
+
   <footer class="footer">
-    <span>OPM_Plan • เก็บข้อมูลใน <code>data/opm_data.json</code> (AI-Readable)</span>
+    <span>OPM_Plan • รองรับ GitHub Pages + Supabase Cloud + ไฟล์ JSON สำหรับ AI</span>
     <span id="footerUpdated"></span>
   </footer>
 
   <div id="toast" class="toast hidden"></div>
 
+  <script src="config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -1,8 +1,13 @@
 let state = null;
+let defaultTemplate = null;
 let saveTimer = null;
-let serverOnline = true;
+let localServerOnline = false;
+let supabaseClient = null;
+let currentUser = null;
+let authMode = 'login'; // 'login' | 'register'
 
-const LOCAL_STORAGE_KEY = 'opm_plan_backup_v1';
+const LOCAL_STORAGE_KEY = 'opm_plan_backup_v2';
+const CFG = window.OPM_CONFIG || {};
 
 const THAI_MONTHS = [
   'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
@@ -21,7 +26,7 @@ function showToast(msg) {
   toast.textContent = msg;
   toast.classList.remove('hidden');
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => toast.classList.add('hidden'), 2600);
+  toast._t = setTimeout(() => toast.classList.add('hidden'), 2800);
 }
 
 function setSaveBadge(status, text) {
@@ -30,55 +35,355 @@ function setSaveBadge(status, text) {
   el.textContent = text;
 }
 
-async function loadData() {
+function isCloudConfigured() {
+  return Boolean(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && window.supabase);
+}
+
+function usernameToEmail(username) {
+  const domain = CFG.USERNAME_EMAIL_DOMAIN || 'opmplan.app';
+  return `${username.trim().toLowerCase()}@${domain}`;
+}
+
+function emailToUsername(email) {
+  if (!email) return 'User';
+  return email.split('@')[0];
+}
+
+function initSupabase() {
+  if (!isCloudConfigured()) return;
+  supabaseClient = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+}
+
+// Merge any newly added global characters/banners from data/opm_data.json into a user's saved plan
+function mergeWithTemplate(userPlan, template) {
+  if (!template) return userPlan;
+  const merged = JSON.parse(JSON.stringify(userPlan));
+  merged.characters = merged.characters || [];
+  merged.banners = merged.banners || [];
+
+  const existingCharIds = new Set(merged.characters.map(c => c.id));
+  for (const ch of (template.characters || [])) {
+    if (!existingCharIds.has(ch.id)) {
+      merged.characters.push(ch);
+    }
+  }
+
+  const existingBannerIds = new Set(merged.banners.map(b => b.id));
+  for (const bn of (template.banners || [])) {
+    if (!existingBannerIds.has(bn.id)) {
+      merged.banners.push(bn);
+    }
+  }
+  return merged;
+}
+
+function buildFreshUserPlan(template) {
+  const copy = JSON.parse(JSON.stringify(template));
+  copy.inventory = {
+    blackTickets: 0,
+    heroRedStones: 0,
+    monsterRedStones: 0,
+    redStoneSelectorBoxes: 0,
+    orbs: []
+  };
+  copy.banners = (copy.banners || []).map(b => ({ ...b, decision: 'skip' }));
+  return copy;
+}
+
+async function fetchTemplateData() {
+  // 1) Try local server API first
   try {
     const res = await fetch('/api/data', { cache: 'no-store' });
-    if (!res.ok) throw new Error('API unavailable');
-    state = await res.json();
-    serverOnline = true;
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state));
-    setSaveBadge('', 'ซิงค์ไฟล์ data/opm_data.json แล้ว');
+    if (res.ok) {
+      localServerOnline = true;
+      return await res.json();
+    }
+  } catch (_) {
+    localServerOnline = false;
+  }
+
+  // 2) Fallback to static JSON (GitHub Pages)
+  const res = await fetch('./data/opm_data.json', { cache: 'no-store' });
+  if (!res.ok) throw new Error('ไม่สามารถโหลด data/opm_data.json ได้');
+  return await res.json();
+}
+
+async function loadCloudPlan(user) {
+  const { data, error } = await supabaseClient
+    .from('user_plans')
+    .select('plan_data, updated_at')
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  if (data && data.plan_data) {
+    state = mergeWithTemplate(data.plan_data, defaultTemplate);
+  } else {
+    // First-time cloud user: save current state (or fresh template)
+    state = state || buildFreshUserPlan(defaultTemplate);
+    await saveToCloudNow();
+  }
+  setSaveBadge('', '☁️ ซิงค์คลาวด์แล้ว');
+  document.getElementById('storageHint').innerHTML =
+    `บัญชี <b>${escapeHtml(getDisplayUsername(user))}</b> • แก้ไขแล้วซิงค์ขึ้นคลาวด์ส่วนตัวอัตโนมัติ (เปิดได้จากทุกเครื่อง)`;
+  renderAll();
+}
+
+async function saveToCloudNow() {
+  if (!supabaseClient || !currentUser) return;
+  state.meta = state.meta || {};
+  state.meta.lastUpdated = new Date().toISOString().slice(0, 10);
+
+  const { error } = await supabaseClient
+    .from('user_plans')
+    .upsert({
+      user_id: currentUser.id,
+      username: getDisplayUsername(currentUser),
+      plan_data: state
+    }, { onConflict: 'user_id' });
+
+  if (error) throw error;
+}
+
+function getDisplayUsername(user) {
+  if (!user) return '';
+  return (user.user_metadata && user.user_metadata.username) || emailToUsername(user.email);
+}
+
+function renderAuthArea() {
+  const area = document.getElementById('authArea');
+  if (currentUser) {
+    const uname = escapeHtml(getDisplayUsername(currentUser));
+    area.innerHTML = `
+      <span class="user-pill">👤 ${uname}</span>
+      <button id="btnLogout" class="btn btn-ghost btn-sm">ออกจากระบบ</button>
+    `;
+    document.getElementById('btnLogout').addEventListener('click', handleLogout);
+  } else {
+    area.innerHTML = `<button id="btnOpenAuth" class="btn btn-primary">🔐 เข้าสู่ระบบ / สมัคร</button>`;
+    document.getElementById('btnOpenAuth').addEventListener('click', openAuthModal);
+  }
+}
+
+async function loadInitialData() {
+  initSupabase();
+
+  try {
+    defaultTemplate = await fetchTemplateData();
   } catch (err) {
-    serverOnline = false;
     const cached = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (cached) {
-      state = JSON.parse(cached);
-      setSaveBadge('offline', 'โหมดออฟไลน์ (LocalStorage)');
+      defaultTemplate = JSON.parse(cached);
     } else {
-      setSaveBadge('offline', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
-      showToast('กรุณาเปิดผ่าน start.bat หรือ node server.js เพื่อซิงค์ไฟล์ JSON');
+      setSaveBadge('offline', 'โหลดข้อมูลไม่สำเร็จ');
       return;
     }
   }
+
+  // Check active Supabase session first
+  if (supabaseClient) {
+    try {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session && session.user) {
+        currentUser = session.user;
+        renderAuthArea();
+        await loadCloudPlan(currentUser);
+        return;
+      }
+    } catch (err) {
+      console.error('Supabase session error:', err);
+    }
+  }
+
+  // Guest / Local mode
+  renderAuthArea();
+  if (localServerOnline) {
+    state = JSON.parse(JSON.stringify(defaultTemplate));
+    setSaveBadge('', '💾 ซิงค์ไฟล์ data/opm_data.json');
+    document.getElementById('storageHint').innerHTML =
+      `โหมด Local Server • บันทึกลง <code>data/opm_data.json</code> อัตโนมัติ (AI อ่านได้ทันที)`;
+  } else {
+    const cached = localStorage.getItem(LOCAL_STORAGE_KEY);
+    state = cached ? mergeWithTemplate(JSON.parse(cached), defaultTemplate) : JSON.parse(JSON.stringify(defaultTemplate));
+    setSaveBadge('offline', 'โหมด Guest (บันทึกในเครื่องนี้)');
+    document.getElementById('storageHint').innerHTML =
+      `โหมด Guest • ข้อมูลเก็บไว้ในเบราว์เซอร์เครื่องนี้ (กด <b>เข้าสู่ระบบ / สมัคร</b> เพื่อซิงค์ข้ามอุปกรณ์)`;
+  }
+
   renderAll();
 }
 
 function scheduleSave() {
+  if (!state) return;
+  state.meta = state.meta || {};
+  state.meta.lastUpdated = new Date().toISOString().slice(0, 10);
   localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state));
-  if (!serverOnline) {
-    setSaveBadge('offline', 'บันทึกใน LocalStorage แล้ว (Export JSON ได้)');
+
+  // Mode 1: Logged in to Supabase Cloud
+  if (supabaseClient && currentUser) {
+    setSaveBadge('saving', '☁️ กำลังซิงค์คลาวด์...');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async () => {
+      try {
+        await saveToCloudNow();
+        setSaveBadge('', '☁️ ซิงค์คลาวด์แล้ว');
+        document.getElementById('footerUpdated').textContent = `อัปเดตล่าสุด: ${state.meta.lastUpdated}`;
+      } catch (e) {
+        console.error(e);
+        setSaveBadge('offline', '⚠️ ซิงค์คลาวด์ไม่สำเร็จ (เก็บในเครื่องแล้ว)');
+      }
+    }, 450);
     return;
   }
-  setSaveBadge('saving', 'กำลังบันทึก...');
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => {
-    try {
-      const res = await fetch('/api/data', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(state)
-      });
-      if (!res.ok) throw new Error('Save failed');
-      const result = await res.json();
-      state.meta.lastUpdated = result.lastUpdated;
-      setSaveBadge('', 'บันทึกลง data/opm_data.json แล้ว');
-      document.getElementById('footerUpdated').textContent = `อัปเดตล่าสุด: ${state.meta.lastUpdated}`;
-    } catch (e) {
-      setSaveBadge('offline', 'บันทึกไฟล์ไม่สำเร็จ (เก็บในเบราว์เซอร์แทน)');
-    }
-  }, 300);
+
+  // Mode 2: Local Node server
+  if (localServerOnline) {
+    setSaveBadge('saving', 'กำลังบันทึก...');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async () => {
+      try {
+        const res = await fetch('/api/data', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state)
+        });
+        if (!res.ok) throw new Error('Save failed');
+        setSaveBadge('', '💾 บันทึกลง data/opm_data.json แล้ว');
+        document.getElementById('footerUpdated').textContent = `อัปเดตล่าสุด: ${state.meta.lastUpdated}`;
+      } catch (e) {
+        setSaveBadge('offline', 'บันทึกในเบราว์เซอร์แล้ว');
+      }
+    }, 300);
+    return;
+  }
+
+  // Mode 3: Guest LocalStorage
+  setSaveBadge('offline', 'บันทึกในเครื่องนี้แล้ว (Guest)');
 }
 
+// =========================================================
+// Auth Modal Logic (Username + Password min 6 chars)
+// =========================================================
+function openAuthModal() {
+  const modal = document.getElementById('authModal');
+  const notice = document.getElementById('authCloudNotice');
+  const errBox = document.getElementById('authError');
+  errBox.classList.add('hidden');
+  notice.classList.toggle('hidden', isCloudConfigured());
+  modal.classList.remove('hidden');
+  document.getElementById('authUsername').focus();
+}
+
+function closeAuthModal() {
+  document.getElementById('authModal').classList.add('hidden');
+  document.getElementById('authForm').reset();
+  document.getElementById('authError').classList.add('hidden');
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+  document.querySelectorAll('.auth-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.authMode === mode);
+  });
+  const isReg = mode === 'register';
+  document.getElementById('authConfirmWrap').classList.toggle('hidden', !isReg);
+  document.getElementById('authConfirm').required = isReg;
+  document.getElementById('btnAuthSubmit').textContent = isReg ? 'สมัครสมาชิกและเข้าสู่ระบบ' : 'เข้าสู่ระบบ';
+  document.getElementById('authError').classList.add('hidden');
+}
+
+function showAuthError(msg) {
+  const box = document.getElementById('authError');
+  box.textContent = msg;
+  box.classList.remove('hidden');
+}
+
+async function handleAuthSubmit(e) {
+  e.preventDefault();
+  if (!isCloudConfigured()) {
+    return showAuthError('ยังไม่ได้ตั้งค่า Supabase ในไฟล์ config.js (ดูวิธีตั้งค่าใน docs/DEPLOY_GUIDE.md)');
+  }
+
+  const username = document.getElementById('authUsername').value.trim();
+  const password = document.getElementById('authPassword').value;
+  const confirmPw = document.getElementById('authConfirm').value;
+
+  if (!/^[a-zA-Z0-9_-]{3,24}$/.test(username)) {
+    return showAuthError('Username ต้องเป็นภาษาอังกฤษ ตัวเลข _ หรือ - ความยาว 3–24 ตัวอักษร');
+  }
+  if (password.length < 6) {
+    return showAuthError('รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร');
+  }
+  if (authMode === 'register' && password !== confirmPw) {
+    return showAuthError('รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน');
+  }
+
+  const submitBtn = document.getElementById('btnAuthSubmit');
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'กำลังดำเนินการ...';
+
+  const email = usernameToEmail(username);
+
+  try {
+    if (authMode === 'register') {
+      const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: { data: { username } }
+      });
+      if (error) {
+        if (error.message.toLowerCase().includes('already registered')) {
+          throw new Error('Username นี้ถูกใช้งานแล้ว กรุณาใช้ชื่ออื่นหรือเข้าสู่ระบบ');
+        }
+        throw error;
+      }
+      if (!data.session) {
+        throw new Error('กรุณาปิด "Confirm email" ใน Supabase → Authentication → Providers → Email เพื่อให้สมัครแล้วเข้าใช้งานได้ทันที');
+      }
+      currentUser = data.user;
+      // New user starts with clean 0 inventory unless they want to edit after login
+      state = buildFreshUserPlan(defaultTemplate);
+      await saveToCloudNow();
+      renderAuthArea();
+      renderAll();
+      closeAuthModal();
+      setSaveBadge('', '☁️ ซิงค์คลาวด์แล้ว');
+      document.getElementById('storageHint').innerHTML =
+        `บัญชี <b>${escapeHtml(username)}</b> • แก้ไขแล้วซิงค์ขึ้นคลาวด์ส่วนตัวอัตโนมัติ (เปิดได้จากทุกเครื่อง)`;
+      showToast(`สมัครสมาชิกสำเร็จ! ยินดีต้อนรับ ${username}`);
+    } else {
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        throw new Error('Username หรือรหัสผ่านไม่ถูกต้อง');
+      }
+      currentUser = data.user;
+      renderAuthArea();
+      await loadCloudPlan(currentUser);
+      closeAuthModal();
+      showToast(`เข้าสู่ระบบสำเร็จ (${getDisplayUsername(currentUser)})`);
+    }
+  } catch (err) {
+    showAuthError(err.message || 'เกิดข้อผิดพลาด กรุณาลองใหม่');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = authMode === 'register' ? 'สมัครสมาชิกและเข้าสู่ระบบ' : 'เข้าสู่ระบบ';
+  }
+}
+
+async function handleLogout() {
+  if (supabaseClient) {
+    await supabaseClient.auth.signOut();
+  }
+  currentUser = null;
+  renderAuthArea();
+  showToast('ออกจากระบบแล้ว');
+  await loadInitialData();
+}
+
+// =========================================================
+// UI Rendering
+// =========================================================
 function getCharById(id) {
   return state.characters.find(c => c.id === id);
 }
@@ -136,7 +441,6 @@ function renderPlanner() {
   const defaultIncome = Number(state.meta.ticketsPerHalfMonth ?? 36);
   const defaultPity = Number(state.meta.pityTickets ?? 180);
 
-  // Sort banners chronologically (month asc, early before mid)
   state.banners.sort((a, b) => {
     if (a.month !== b.month) return a.month.localeCompare(b.month);
     return a.half === 'early' ? -1 : 1;
@@ -225,7 +529,6 @@ function renderPlanner() {
 
   document.getElementById('bannerTableBody').innerHTML = rowsHtml;
 
-  // Stone sufficiency calculation (using selector boxes to cover shortfalls)
   const heroShortfall = Math.max(0, needHeroStones - inv.heroRedStones);
   const monsterShortfall = Math.max(0, needMonsterStones - inv.monsterRedStones);
   const boxesNeeded = heroShortfall + monsterShortfall;
@@ -312,7 +615,7 @@ function populateBannerCharSelect() {
   ).join('');
 }
 
-// Actions exposed to inline handlers
+// Inline handlers
 window.setDecision = (idx, decision) => {
   state.banners[idx].decision = decision;
   renderPlanner();
@@ -355,6 +658,16 @@ function escapeAttr(str) {
 
 // Event Listeners
 document.addEventListener('DOMContentLoaded', () => {
+  // Auth Modal events
+  document.getElementById('btnCloseAuth').addEventListener('click', closeAuthModal);
+  document.getElementById('authModal').addEventListener('click', (e) => {
+    if (e.target.id === 'authModal') closeAuthModal();
+  });
+  document.querySelectorAll('.auth-tab').forEach(btn => {
+    btn.addEventListener('click', () => setAuthMode(btn.dataset.authMode));
+  });
+  document.getElementById('authForm').addEventListener('submit', handleAuthSubmit);
+
   // Inventory step buttons
   document.querySelectorAll('.btn-step').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -567,15 +880,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }).join('\n');
 
     const orbs = (inv.orbs || []).map(o => `${o.characterNameTh} x${o.count}`).join(', ') || 'ไม่มี';
+    const userLabel = currentUser ? ` (บัญชี: ${getDisplayUsername(currentUser)})` : '';
 
     const text = [
-      `=== สรุปข้อมูล OPM_Plan (Global UR+) ===`,
+      `=== สรุปข้อมูล OPM_Plan${userLabel} ===`,
       `ตั๋วดำ: ${inv.blackTickets} ใบ (รายได้ +${state.meta.ticketsPerHalfMonth}/ครึ่งเดือน, การันตี ${state.meta.pityTickets})`,
       `หินแดงฮีโร่: ${inv.heroRedStones} | หินแดงปีศาจ: ${inv.monsterRedStones} | กล่องเลือกหินแดง: ${inv.redStoneSelectorBoxes}`,
       `ลูกแก้วที่มี: ${orbs}`,
       `\nแผนการกดตัวละคร:`,
-      pulls || '- ยังไม่ได้เลือกตัวละคร',
-      `\n(ไฟล์ข้อมูลเต็มอยู่ที่ data/opm_data.json)`
+      pulls || '- ยังไม่ได้เลือกตัวละคร'
     ].join('\n');
 
     try {
@@ -586,5 +899,5 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  loadData();
+  loadInitialData();
 });

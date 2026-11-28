@@ -190,7 +190,7 @@
       "bannerType": "new",
       "confidence": "confirmed",
       "ticketIncome": 36,
-      "decision": "skip",
+      "decision": "pull",
       "plannedTickets": 180,
       "notes": "ตัวใหม่ต้นเดือน ธ.ค. 2026 (มีรีรันอีกที ก.พ. 2027)"
     },
@@ -260,7 +260,7 @@
       "bannerType": "rerun",
       "confidence": "confirmed",
       "ticketIncome": 36,
-      "decision": "maybe",
+      "decision": "skip",
       "plannedTickets": 180,
       "notes": "รีรัน Black Sperm หากได้ Child Emperor ก่อนการันตี อาจมีตั๋วมากดต่อได้"
     },
@@ -344,7 +344,7 @@
       "bannerType": "rerun",
       "confidence": "predicted",
       "ticketIncome": 36,
-      "decision": "skip",
+      "decision": "pull",
       "plannedTickets": 180,
       "notes": "คาดเดาตามแพตเทิร์นรีรัน +2 เดือน"
     }

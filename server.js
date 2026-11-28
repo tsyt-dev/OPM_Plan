@@ -4,7 +4,6 @@ const path = require('path');
 
 const PORT = process.env.PORT || 3456;
 const ROOT_DIR = __dirname;
-const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 const DATA_FILE = path.join(ROOT_DIR, 'data', 'opm_data.json');
 
 const MIME_TYPES = {
@@ -18,15 +17,16 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon'
 };
 
+const BLOCKED_PATHS = new Set(['/server.js', '/start.bat', '/.gitignore']);
+
 function sendJson(res, statusCode, payload) {
   res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(payload, null, 2));
 }
 
 const server = http.createServer((req, res) => {
-  const urlPath = req.url.split('?')[0];
+  const urlPath = decodeURIComponent(req.url.split('?')[0]);
 
-  // API: Read AI-friendly JSON data
   if (urlPath === '/api/data' && req.method === 'GET') {
     fs.readFile(DATA_FILE, 'utf8', (err, content) => {
       if (err) {
@@ -38,14 +38,11 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // API: Save AI-friendly JSON data directly to disk
   if (urlPath === '/api/data' && req.method === 'PUT') {
     let body = '';
     req.on('data', chunk => {
       body += chunk.toString();
-      if (body.length > 5 * 1024 * 1024) {
-        req.destroy();
-      }
+      if (body.length > 5 * 1024 * 1024) req.destroy();
     });
     req.on('end', () => {
       try {
@@ -57,9 +54,7 @@ const server = http.createServer((req, res) => {
         parsed.meta.lastUpdated = new Date().toISOString().slice(0, 10);
 
         fs.writeFile(DATA_FILE, JSON.stringify(parsed, null, 2) + '\n', 'utf8', (err) => {
-          if (err) {
-            return sendJson(res, 500, { error: 'บันทึกไฟล์ไม่สำเร็จ', detail: err.message });
-          }
+          if (err) return sendJson(res, 500, { error: 'บันทึกไฟล์ไม่สำเร็จ', detail: err.message });
           sendJson(res, 200, { ok: true, lastUpdated: parsed.meta.lastUpdated });
         });
       } catch (e) {
@@ -69,9 +64,15 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Static files
-  let filePath = path.join(PUBLIC_DIR, urlPath === '/' ? 'index.html' : urlPath);
-  if (!filePath.startsWith(PUBLIC_DIR)) {
+  if (BLOCKED_PATHS.has(urlPath) || urlPath.startsWith('/.git')) {
+    res.writeHead(403);
+    res.end('Forbidden');
+    return;
+  }
+
+  const relPath = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
+  const filePath = path.resolve(ROOT_DIR, relPath);
+  if (!filePath.startsWith(ROOT_DIR)) {
     res.writeHead(403);
     res.end('Forbidden');
     return;
