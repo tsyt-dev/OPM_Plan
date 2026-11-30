@@ -71,25 +71,32 @@ function pruneExpiredBanners(plan) {
   return plan.banners.length !== before;
 }
 
+function normalizeDecision(dec) {
+  if (dec === 'pull') return 'pass1';
+  if (dec === 'pass1' || dec === 'pass2' || dec === 'pass3') return dec;
+  return 'skip';
+}
+
 function isPullDecision(dec) {
-  return dec === 'pull' || dec === 'pass1' || dec === 'pass2' || dec === 'pass3';
+  const d = normalizeDecision(dec);
+  return d === 'pass1' || d === 'pass2' || d === 'pass3';
 }
 
 function getDecisionLabel(dec) {
   const labels = {
-    pull: 'กดสุ่ม',
     pass1: 'พาส 1',
     pass2: 'พาส 2',
     pass3: 'พาส 3'
   };
-  return labels[dec] || '';
+  return labels[normalizeDecision(dec)] || '';
 }
 
 function getDefaultTicketsForDecision(dec, pity) {
-  if (dec === 'pass3') return pity * 3;
-  if (dec === 'pass2') return pity * 2;
-  if (dec === 'pass1' || dec === 'pull') return pity;
-  return pity;
+  const d = normalizeDecision(dec);
+  if (d === 'pass3') return pity * 3;
+  if (d === 'pass2') return pity * 2;
+  if (d === 'pass1') return pity;
+  return 0;
 }
 
 // Keep characters synced with template, merge new banners, and auto-remove expired banners
@@ -519,11 +526,12 @@ function renderPlanner() {
       isCore: false
     };
 
-    const activePull = isPullDecision(b.decision);
+    const decision = normalizeDecision(b.decision);
+    const activePull = isPullDecision(decision);
     const pullWeapon = Boolean(b.pullWeapon);
     const income = Number(b.ticketIncome ?? defaultIncome);
     const beforePull = runningTickets + income;
-    const spend = activePull ? Number(b.plannedTickets ?? getDefaultTicketsForDecision(b.decision, defaultPity)) : 0;
+    const spend = activePull ? getDefaultTicketsForDecision(decision, defaultPity) : 0;
     const rawAfter = beforePull - spend;
     const deficitAmount = rawAfter < 0 ? Math.abs(rawAfter) : 0;
     const afterPull = Math.max(0, rawAfter);
@@ -553,18 +561,16 @@ function renderPlanner() {
 
     runningTickets = afterPull;
 
-    const rowClass = (isDeficit || isWeaponDeficit) ? 'row-deficit' : ((activePull || pullWeapon) ? 'row-pull' : (b.decision === 'maybe' ? 'row-maybe' : ''));
+    const rowClass = (isDeficit || isWeaponDeficit) ? 'row-deficit' : ((activePull || pullWeapon) ? 'row-pull' : '');
     const bannerAvatarHtml = ch.avatar
-      ? `<img class="banner-avatar ${ch.faction === 'Hero' ? 'avatar-hero' : 'avatar-monster'}" src="${escapeAttr(ch.avatar)}" alt="${escapeAttr(ch.nameTh)}" loading="lazy" onerror="this.style.display='none'" />`
+      ? `<img class="banner-avatar ${ch.faction === 'Hero' ? 'avatar-hero' : 'avatar-monster'}" src="${escapeAttr(ch.avatar)}" alt="${escapeAttr(ch.nameTh)}" loading="lazy" title="ชี้เพื่อดูสกิลแบบเต็ม" onmouseenter="showCharPopup('${escapeAttr(b.characterId)}', this)" onmouseleave="scheduleHideCharPopup()" onclick="showCharPopup('${escapeAttr(b.characterId)}', this)" onerror="this.style.display='none'" />`
       : '';
 
     return `
       <tr class="${rowClass}">
-        <td>
-          <strong>${escapeHtml(b.monthLabel || formatMonthTh(b.month))}</strong><br/>
-          <span class="muted">${b.half === 'early' ? 'ต้นเดือน' : 'กลางเดือน'}</span>
-          <div class="proj-sub">+${income} ตั๋วดำ</div>
-          <div class="proj-sub" style="color:#fdba74;">+${defaultWeaponIncome} อาวุธ</div>
+        <td style="white-space:nowrap;">
+          <strong>${escapeHtml(b.monthLabel || formatMonthTh(b.month))}</strong>
+          <div class="proj-sub">${b.half === 'early' ? 'ต้นเดือน' : 'กลางเดือน'} • +${income} / +${defaultWeaponIncome}</div>
         </td>
         <td>
           <div class="banner-char-row">
@@ -572,50 +578,33 @@ function renderPlanner() {
             <div style="flex:1; min-width:0;">
               <div>
                 <strong>${escapeHtml(ch.nameTh)}</strong> <span class="muted">(${escapeHtml(ch.name)})</span>
-              </div>
-              <div style="margin-top:4px">
-                <span class="badge ${b.bannerType === 'new' ? 'badge-new' : 'badge-rerun'}">${b.bannerType === 'new' ? 'ตัวใหม่' : 'รีรัน'}</span>
-                <span class="badge ${b.confidence === 'confirmed' ? 'badge-confirmed' : 'badge-predicted'}">${b.confidence === 'confirmed' ? 'ตารางจริง' : 'คาดเดา'}</span>
-                <span class="badge ${ch.faction === 'Hero' ? 'badge-hero' : 'badge-monster'}">${ch.faction === 'Hero' ? 'หินแดงฮีโร่' : 'หินแดงปีศาจ'}</span>
+                <span class="badge ${b.bannerType === 'new' ? 'badge-new' : 'badge-rerun'}">${b.bannerType === 'new' ? 'ใหม่' : 'รีรัน'}</span>
+                <span class="badge ${ch.faction === 'Hero' ? 'badge-hero' : 'badge-monster'}">${ch.faction === 'Hero' ? 'ฮีโร่' : 'ปีศาจ'}</span>
                 ${ch.isCore ? `<span class="badge badge-core">CORE</span>` : ''}
-                ${ch.tier ? `<span class="badge badge-tier">${escapeHtml(ch.tier)}</span>` : ''}
               </div>
-              <div class="proj-sub" style="margin-top:4px;">${escapeHtml(ch.role || '')}</div>
-              <input class="note-input" type="text" value="${escapeAttr(b.notes || '')}" placeholder="เพิ่มหมายเหตุ..." onchange="updateBannerNote(${idx}, this.value)" />
+              <div class="proj-sub" style="margin-top:2px;">${escapeHtml(ch.role || '')}</div>
             </div>
           </div>
         </td>
         <td>
-          <div class="decision-stack">
-            <div class="decision-group">
-              <button class="dec-btn ${b.decision === 'skip' ? 'active-skip' : ''}" onclick="setDecision(${idx}, 'skip')">ข้าม</button>
-              <button class="dec-btn ${b.decision === 'maybe' ? 'active-maybe' : ''}" onclick="setDecision(${idx}, 'maybe')">เล็งไว้</button>
-              <button class="dec-btn ${b.decision === 'pull' ? 'active-pull' : ''}" onclick="setDecision(${idx}, 'pull')">กดสุ่ม</button>
-            </div>
-            <div class="decision-group">
-              <button class="dec-btn ${b.decision === 'pass1' ? 'active-pass1' : ''}" onclick="setDecision(${idx}, 'pass1')">พาส 1</button>
-              <button class="dec-btn ${b.decision === 'pass2' ? 'active-pass2' : ''}" onclick="setDecision(${idx}, 'pass2')">พาส 2</button>
-              <button class="dec-btn ${b.decision === 'pass3' ? 'active-pass3' : ''}" onclick="setDecision(${idx}, 'pass3')">พาส 3</button>
-            </div>
-            <div class="decision-group">
-              <button class="dec-btn ${pullWeapon ? 'active-weapon' : ''}" onclick="toggleWeapon(${idx})">🗡️ กดอาวุธเฉพาะ (70 ใบ)</button>
-            </div>
+          <div class="decision-group">
+            <button class="dec-btn ${decision === 'skip' ? 'active-skip' : ''}" onclick="setDecision(${idx}, 'skip')">ข้าม</button>
+            <button class="dec-btn ${decision === 'pass1' ? 'active-pass1' : ''}" onclick="setDecision(${idx}, 'pass1')">พาส 1</button>
+            <button class="dec-btn ${decision === 'pass2' ? 'active-pass2' : ''}" onclick="setDecision(${idx}, 'pass2')">พาส 2</button>
+            <button class="dec-btn ${decision === 'pass3' ? 'active-pass3' : ''}" onclick="setDecision(${idx}, 'pass3')">พาส 3</button>
+            <button class="dec-btn ${pullWeapon ? 'active-weapon' : ''}" onclick="toggleWeapon(${idx})">🗡️ กดอาวุธ</button>
           </div>
         </td>
-        <td>
-          <input type="number" class="ticket-input" min="0" value="${b.plannedTickets ?? defaultPity}" ${!activePull ? 'disabled' : ''} onchange="updatePlannedTickets(${idx}, this.value)" title="ปรับจำนวนตั๋วดำที่ใช้จริง (เช่น ได้ก่อนการันตี)" />
-          ${canSpendWeapon ? `<div class="proj-sub" style="margin-top:4px; color:#fb923c;">🗡️ อาวุธ: ${WEAPON_PITY} ใบ</div>` : (pullWeapon && !activePull ? `<div class="proj-sub" style="margin-top:4px; color:#94a3b8;">🗡️ อาวุธ: 0 ใบ (ข้าม/เล็งไว้)</div>` : '')}
-        </td>
-        <td>
+        <td style="white-space:nowrap;">
           <div class="proj-flow" style="color:${isDeficit ? '#fca5a5' : (activePull ? '#facc15' : '#86efac')}">
             ${beforePull} → ${afterPull} ใบ
           </div>
-          ${isDeficit ? `<div class="deficit-tag">⚠️ ขาด ${deficitAmount} ใบ!</div>` : (activePull ? `<div class="proj-sub">${getDecisionLabel(b.decision)} • ใช้ ${spend} ใบ</div>` : `<div class="proj-sub">สะสมต่อ</div>`)}
+          ${isDeficit ? `<div class="deficit-tag">⚠️ ขาด ${deficitAmount} ใบ!</div>` : (activePull ? `<div class="proj-sub">${getDecisionLabel(decision)} (-${spend})</div>` : '')}
           ${canSpendWeapon
             ? (isWeaponDeficit
-                ? `<div class="proj-sub" style="color:#fca5a5; margin-top:4px;">🗡️ อาวุธ: ${weaponBefore} → ${weaponAfter} ใบ</div><div class="deficit-tag">⚠️ ตั๋วอาวุธขาด ${weaponDeficitAmount} ใบ!</div>`
-                : `<div class="proj-sub" style="color:#fdba74; margin-top:4px;">🗡️ อาวุธ: ${weaponBefore} → ${weaponAfter} ใบ</div>`)
-            : `<div class="proj-sub" style="color:#94a3b8; margin-top:4px;">🗡️ ตั๋วอาวุธสะสม: ${weaponAfter} ใบ</div>`}
+                ? `<div class="proj-sub" style="color:#fca5a5;">🗡️ ${weaponBefore} → ${weaponAfter} (ขาด ${weaponDeficitAmount})</div>`
+                : `<div class="proj-sub" style="color:#fdba74;">🗡️ ${weaponBefore} → ${weaponAfter} ใบ</div>`)
+            : `<div class="proj-sub" style="color:#94a3b8;">🗡️ สะสม ${weaponAfter} ใบ</div>`}
         </td>
       </tr>
     `;
@@ -664,31 +653,8 @@ function renderPlanner() {
   `;
 }
 
-function renderCharacters() {
-  const q = (document.getElementById('charSearch').value || '').toLowerCase().trim();
-  const filter = document.getElementById('charFilterFaction').value;
-
-  const filtered = state.characters.filter(c => {
-    if (filter === 'UR+' && c.rarity !== 'UR+') return false;
-    if (filter === 'UR' && c.rarity !== 'UR') return false;
-    if (filter === 'Hero' && c.faction !== 'Hero') return false;
-    if (filter === 'Monster' && c.faction !== 'Monster') return false;
-    if (filter === 'CORE' && !c.isCore) return false;
-    if (q) {
-      const skillsText = c.skills ? Object.values(c.skills).join(' ') : (c.skillsSummary || '');
-      const hay = `${c.name} ${c.nameTh} ${c.rarity} ${c.role} ${c.skillsSummary || ''} ${skillsText} ${c.classType}`.toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
-
-  const grid = document.getElementById('charGrid');
-  if (filtered.length === 0) {
-    grid.innerHTML = `<p class="muted">ไม่พบตัวละครที่ตรงกับเงื่อนไข</p>`;
-    return;
-  }
-
-  grid.innerHTML = filtered.map(c => `
+function buildCharCardHtml(c) {
+  return `
     <article class="char-card">
       <div class="char-top">
         <div class="char-head-left">
@@ -724,7 +690,69 @@ function renderCharacters() {
         ` : escapeHtml(c.skillsSummary || '')}
       </div>
     </article>
-  `).join('');
+  `;
+}
+
+let hoverPopupTimer = null;
+
+window.showCharPopup = (charId, anchorEl) => {
+  const ch = getCharById(charId);
+  const popup = document.getElementById('charHoverPopup');
+  if (!ch || !popup) return;
+
+  clearTimeout(hoverPopupTimer);
+  popup.innerHTML = buildCharCardHtml(ch);
+  popup.classList.remove('hidden');
+
+  const rect = anchorEl.getBoundingClientRect();
+  const popRect = popup.getBoundingClientRect();
+  const pad = 12;
+
+  let left = rect.right + 12;
+  if (left + popRect.width > window.innerWidth - pad) {
+    left = Math.max(pad, rect.left - popRect.width - 12);
+  }
+  let top = rect.top - 10;
+  if (top + popRect.height > window.innerHeight - pad) {
+    top = Math.max(pad, window.innerHeight - popRect.height - pad);
+  }
+  popup.style.left = `${left}px`;
+  popup.style.top = `${top}px`;
+};
+
+window.scheduleHideCharPopup = () => {
+  clearTimeout(hoverPopupTimer);
+  hoverPopupTimer = setTimeout(() => {
+    const popup = document.getElementById('charHoverPopup');
+    if (popup) popup.classList.add('hidden');
+  }, 160);
+};
+
+function renderCharacters() {
+  const q = (document.getElementById('charSearch').value || '').toLowerCase().trim();
+  const filter = document.getElementById('charFilterFaction').value;
+
+  const filtered = state.characters.filter(c => {
+    if (filter === 'UR+' && c.rarity !== 'UR+') return false;
+    if (filter === 'UR' && c.rarity !== 'UR') return false;
+    if (filter === 'Hero' && c.faction !== 'Hero') return false;
+    if (filter === 'Monster' && c.faction !== 'Monster') return false;
+    if (filter === 'CORE' && !c.isCore) return false;
+    if (q) {
+      const skillsText = c.skills ? Object.values(c.skills).join(' ') : (c.skillsSummary || '');
+      const hay = `${c.name} ${c.nameTh} ${c.rarity} ${c.role} ${c.skillsSummary || ''} ${skillsText} ${c.classType}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const grid = document.getElementById('charGrid');
+  if (filtered.length === 0) {
+    grid.innerHTML = `<p class="muted">ไม่พบตัวละครที่ตรงกับเงื่อนไข</p>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(c => buildCharCardHtml(c)).join('');
 }
 
 function populateBannerCharSelect() {
@@ -780,6 +808,18 @@ function escapeAttr(str) {
 
 // Event Listeners
 document.addEventListener('DOMContentLoaded', () => {
+  // Keep hover popup open while mouse is over it, hide when leaving or clicking outside
+  const hoverPopup = document.getElementById('charHoverPopup');
+  if (hoverPopup) {
+    hoverPopup.addEventListener('mouseenter', () => clearTimeout(hoverPopupTimer));
+    hoverPopup.addEventListener('mouseleave', () => scheduleHideCharPopup());
+  }
+  document.addEventListener('click', (e) => {
+    if (hoverPopup && !hoverPopup.classList.contains('hidden') && !e.target.closest('.banner-avatar') && !e.target.closest('#charHoverPopup')) {
+      hoverPopup.classList.add('hidden');
+    }
+  });
+
   // Auth Modal events
   document.getElementById('btnCloseAuth').addEventListener('click', closeAuthModal);
   document.getElementById('authModal').addEventListener('click', (e) => {
