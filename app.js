@@ -446,9 +446,17 @@ function renderInventory() {
 function populateOrbCharSelect() {
   const sel = document.getElementById('orbCharSelect');
   const released = (state.characters || []).filter(c => c.releasedOnGlobal === true);
-  sel.innerHTML = released.map(c =>
+  const urPlus = released.filter(c => c.rarity === 'UR+');
+  const ur = released.filter(c => c.rarity === 'UR');
+
+  const toOptions = (arr) => arr.map(c =>
     `<option value="${escapeAttr(c.id)}">${escapeHtml(c.nameTh)} (${escapeHtml(c.name)} ${escapeHtml(c.rarity || 'UR+')}) — ${c.faction === 'Hero' ? 'ฮีโร่' : 'ปีศาจ'}</option>`
   ).join('');
+
+  sel.innerHTML = `
+    <optgroup label="ระดับ UR+ (เข้า Global แล้ว)">${toOptions(urPlus)}</optgroup>
+    <optgroup label="ระดับ UR (ทั้งหมด)">${toOptions(ur)}</optgroup>
+  `;
 }
 
 function renderOrbs() {
@@ -458,15 +466,23 @@ function renderOrbs() {
     list.innerHTML = `<span class="muted">ยังไม่มีลูกแก้วตัวละครในรายการ</span>`;
     return;
   }
-  list.innerHTML = orbs.map((orb, idx) => `
-    <div class="orb-chip">
-      <span class="badge ${orb.faction === 'Hero' ? 'badge-hero' : 'badge-monster'}">${orb.faction === 'Hero' ? 'ฮีโร่' : 'ปีศาจ'}</span>
-      <strong>${escapeHtml(orb.characterNameTh || orb.characterName)}</strong>
-      <span class="badge badge-new">${escapeHtml(orb.rarity || 'UR+')}</span>
-      <span class="orb-count">x${orb.count}</span>
-      <button class="btn-danger-icon" onclick="removeOrb(${idx})" title="ลบลูกแก้ว">✕</button>
-    </div>
-  `).join('');
+  list.innerHTML = orbs.map((orb, idx) => {
+    const ch = orb.characterId ? getCharById(orb.characterId) : null;
+    const avatarUrl = orb.avatar || (ch && ch.avatar) || '';
+    const avatarHtml = avatarUrl
+      ? `<img class="orb-avatar" src="${escapeAttr(avatarUrl)}" alt="${escapeAttr(orb.characterNameTh || orb.characterName)}" loading="lazy" onerror="this.style.display='none'" />`
+      : '';
+    return `
+      <div class="orb-chip">
+        ${avatarHtml}
+        <span class="badge ${orb.faction === 'Hero' ? 'badge-hero' : 'badge-monster'}">${orb.faction === 'Hero' ? 'ฮีโร่' : 'ปีศาจ'}</span>
+        <strong>${escapeHtml(orb.characterNameTh || orb.characterName)}</strong>
+        <span class="badge badge-new">${escapeHtml(orb.rarity || 'UR+')}</span>
+        <span class="orb-count">x${orb.count}</span>
+        <button class="btn-danger-icon" onclick="removeOrb(${idx})" title="ลบลูกแก้ว">✕</button>
+      </div>
+    `;
+  }).join('');
 }
 
 function renderPlanner() {
@@ -508,14 +524,18 @@ function renderPlanner() {
     const income = Number(b.ticketIncome ?? defaultIncome);
     const beforePull = runningTickets + income;
     const spend = activePull ? Number(b.plannedTickets ?? getDefaultTicketsForDecision(b.decision, defaultPity)) : 0;
-    const afterPull = beforePull - spend;
-    const isDeficit = afterPull < 0;
+    const rawAfter = beforePull - spend;
+    const deficitAmount = rawAfter < 0 ? Math.abs(rawAfter) : 0;
+    const afterPull = Math.max(0, rawAfter);
+    const isDeficit = rawAfter < 0;
 
     const weaponBefore = runningWeaponTickets + defaultWeaponIncome;
     const canSpendWeapon = pullWeapon && activePull;
     const weaponSpend = canSpendWeapon ? WEAPON_PITY : 0;
-    const weaponAfter = weaponBefore - weaponSpend;
-    const isWeaponDeficit = weaponAfter < 0;
+    const rawWeaponAfter = weaponBefore - weaponSpend;
+    const weaponDeficitAmount = rawWeaponAfter < 0 ? Math.abs(rawWeaponAfter) : 0;
+    const weaponAfter = Math.max(0, rawWeaponAfter);
+    const isWeaponDeficit = rawWeaponAfter < 0;
     if (canSpendWeapon) {
       totalWeaponPulls++;
       totalWeaponSpent += WEAPON_PITY;
@@ -534,6 +554,9 @@ function renderPlanner() {
     runningTickets = afterPull;
 
     const rowClass = (isDeficit || isWeaponDeficit) ? 'row-deficit' : ((activePull || pullWeapon) ? 'row-pull' : (b.decision === 'maybe' ? 'row-maybe' : ''));
+    const bannerAvatarHtml = ch.avatar
+      ? `<img class="banner-avatar ${ch.faction === 'Hero' ? 'avatar-hero' : 'avatar-monster'}" src="${escapeAttr(ch.avatar)}" alt="${escapeAttr(ch.nameTh)}" loading="lazy" onerror="this.style.display='none'" />`
+      : '';
 
     return `
       <tr class="${rowClass}">
@@ -544,18 +567,23 @@ function renderPlanner() {
           <div class="proj-sub" style="color:#fdba74;">+${defaultWeaponIncome} อาวุธ</div>
         </td>
         <td>
-          <div>
-            <strong>${escapeHtml(ch.nameTh)}</strong> <span class="muted">(${escapeHtml(ch.name)})</span>
+          <div class="banner-char-row">
+            ${bannerAvatarHtml}
+            <div style="flex:1; min-width:0;">
+              <div>
+                <strong>${escapeHtml(ch.nameTh)}</strong> <span class="muted">(${escapeHtml(ch.name)})</span>
+              </div>
+              <div style="margin-top:4px">
+                <span class="badge ${b.bannerType === 'new' ? 'badge-new' : 'badge-rerun'}">${b.bannerType === 'new' ? 'ตัวใหม่' : 'รีรัน'}</span>
+                <span class="badge ${b.confidence === 'confirmed' ? 'badge-confirmed' : 'badge-predicted'}">${b.confidence === 'confirmed' ? 'ตารางจริง' : 'คาดเดา'}</span>
+                <span class="badge ${ch.faction === 'Hero' ? 'badge-hero' : 'badge-monster'}">${ch.faction === 'Hero' ? 'หินแดงฮีโร่' : 'หินแดงปีศาจ'}</span>
+                ${ch.isCore ? `<span class="badge badge-core">CORE</span>` : ''}
+                ${ch.tier ? `<span class="badge badge-tier">${escapeHtml(ch.tier)}</span>` : ''}
+              </div>
+              <div class="proj-sub" style="margin-top:4px;">${escapeHtml(ch.role || '')}</div>
+              <input class="note-input" type="text" value="${escapeAttr(b.notes || '')}" placeholder="เพิ่มหมายเหตุ..." onchange="updateBannerNote(${idx}, this.value)" />
+            </div>
           </div>
-          <div style="margin-top:4px">
-            <span class="badge ${b.bannerType === 'new' ? 'badge-new' : 'badge-rerun'}">${b.bannerType === 'new' ? 'ตัวใหม่' : 'รีรัน'}</span>
-            <span class="badge ${b.confidence === 'confirmed' ? 'badge-confirmed' : 'badge-predicted'}">${b.confidence === 'confirmed' ? 'ตารางจริง' : 'คาดเดา'}</span>
-            <span class="badge ${ch.faction === 'Hero' ? 'badge-hero' : 'badge-monster'}">${ch.faction === 'Hero' ? 'หินแดงฮีโร่' : 'หินแดงปีศาจ'}</span>
-            ${ch.isCore ? `<span class="badge badge-core">CORE</span>` : ''}
-            ${ch.tier ? `<span class="badge badge-tier">${escapeHtml(ch.tier)}</span>` : ''}
-          </div>
-          <div class="proj-sub" style="margin-top:4px;">${escapeHtml(ch.role || '')}</div>
-          <input class="note-input" type="text" value="${escapeAttr(b.notes || '')}" placeholder="เพิ่มหมายเหตุ..." onchange="updateBannerNote(${idx}, this.value)" />
         </td>
         <td>
           <div class="decision-stack">
@@ -582,12 +610,12 @@ function renderPlanner() {
           <div class="proj-flow" style="color:${isDeficit ? '#fca5a5' : (activePull ? '#facc15' : '#86efac')}">
             ${beforePull} → ${afterPull} ใบ
           </div>
-          ${isDeficit ? `<div class="deficit-tag">⚠️ ขาด ${Math.abs(afterPull)} ใบ!</div>` : (activePull ? `<div class="proj-sub">${getDecisionLabel(b.decision)} • ใช้ ${spend} ใบ</div>` : `<div class="proj-sub">สะสมต่อ</div>`)}
+          ${isDeficit ? `<div class="deficit-tag">⚠️ ขาด ${deficitAmount} ใบ!</div>` : (activePull ? `<div class="proj-sub">${getDecisionLabel(b.decision)} • ใช้ ${spend} ใบ</div>` : `<div class="proj-sub">สะสมต่อ</div>`)}
           ${canSpendWeapon
             ? (isWeaponDeficit
-                ? `<div class="deficit-tag">🗡️ อาวุธ: ${weaponBefore} → ${weaponAfter} (ขาด ${Math.abs(weaponAfter)} ใบ!)</div>`
-                : `<div class="proj-sub" style="color:#fdba74;">🗡️ อาวุธ: ${weaponBefore} → ${weaponAfter} ใบ</div>`)
-            : `<div class="proj-sub" style="color:#94a3b8;">🗡️ ตั๋วอาวุธสะสม: ${weaponAfter} ใบ</div>`}
+                ? `<div class="proj-sub" style="color:#fca5a5; margin-top:4px;">🗡️ อาวุธ: ${weaponBefore} → ${weaponAfter} ใบ</div><div class="deficit-tag">⚠️ ตั๋วอาวุธขาด ${weaponDeficitAmount} ใบ!</div>`
+                : `<div class="proj-sub" style="color:#fdba74; margin-top:4px;">🗡️ อาวุธ: ${weaponBefore} → ${weaponAfter} ใบ</div>`)
+            : `<div class="proj-sub" style="color:#94a3b8; margin-top:4px;">🗡️ ตั๋วอาวุธสะสม: ${weaponAfter} ใบ</div>`}
         </td>
       </tr>
     `;
@@ -641,12 +669,14 @@ function renderCharacters() {
   const filter = document.getElementById('charFilterFaction').value;
 
   const filtered = state.characters.filter(c => {
+    if (filter === 'UR+' && c.rarity !== 'UR+') return false;
+    if (filter === 'UR' && c.rarity !== 'UR') return false;
     if (filter === 'Hero' && c.faction !== 'Hero') return false;
     if (filter === 'Monster' && c.faction !== 'Monster') return false;
     if (filter === 'CORE' && !c.isCore) return false;
     if (q) {
       const skillsText = c.skills ? Object.values(c.skills).join(' ') : (c.skillsSummary || '');
-      const hay = `${c.name} ${c.nameTh} ${c.role} ${c.skillsSummary || ''} ${skillsText} ${c.classType}`.toLowerCase();
+      const hay = `${c.name} ${c.nameTh} ${c.rarity} ${c.role} ${c.skillsSummary || ''} ${skillsText} ${c.classType}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -661,9 +691,12 @@ function renderCharacters() {
   grid.innerHTML = filtered.map(c => `
     <article class="char-card">
       <div class="char-top">
-        <div>
-          <div class="char-name">${escapeHtml(c.nameTh)} <span class="muted" style="font-size:0.85rem">(${escapeHtml(c.name)})</span></div>
-          <div class="char-sub">${escapeHtml(c.role || '')}</div>
+        <div class="char-head-left">
+          ${c.avatar ? `<img class="char-avatar ${c.faction === 'Hero' ? 'avatar-hero' : 'avatar-monster'}" src="${escapeAttr(c.avatar)}" alt="${escapeAttr(c.nameTh)}" loading="lazy" onerror="this.style.display='none'" />` : ''}
+          <div>
+            <div class="char-name">${escapeHtml(c.nameTh)} <span class="muted" style="font-size:0.85rem">(${escapeHtml(c.name)})</span></div>
+            <div class="char-sub">${escapeHtml(c.role || '')}</div>
+          </div>
         </div>
         <div>
           <span class="badge badge-tier">${escapeHtml(c.tier || '-')}</span>
@@ -835,6 +868,7 @@ document.addEventListener('DOMContentLoaded', () => {
         characterNameTh: ch.nameTh,
         faction: ch.faction,
         rarity: ch.rarity || 'UR+',
+        avatar: ch.avatar || '',
         count: addCount
       });
     }

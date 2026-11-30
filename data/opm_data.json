@@ -2,7 +2,7 @@
   "meta": {
     "game": "One Punch Man: The Strongest",
     "server": "Global",
-    "lastUpdated": "2026-11-28",
+    "lastUpdated": "2026-11-30",
     "ticketsPerHalfMonth": 36,
     "pityTickets": 180,
     "weaponTicketsPerMonth": 16,
@@ -36,7 +36,8 @@
         "basic": "ชกเป้าหมายเดี่ยว 3 ฮิต สร้างดาเมจกายภาพ พร้อมสะสมสแต็กเซลล์สเปิร์มของตนเอง",
         "ultimate": "สร้าง Specialized Direct DMG รุนแรงใส่ศัตรูทั้งแถว กลืนกินเซลล์ร่างแยกเพื่อเพิ่มตัวคูณดาเมจมหาศาล และลดอัตราการฟื้นฟู HP ของศัตรูลง",
         "passive": "เมื่อถูกโจมตีจะแยกร่าง (Swarm) เพิ่มขึ้นสูงสุด 8 ร่าง ร่างแยกจะช่วยโจมตีสวนกลับ (AoE Retaliation) ใส่ศัตรูทั้งทีม และเมื่อโดนดาเมจถึงตายจะใช้กลไก [Undefeated] ฟื้นฟูเลือดเต็มทันทีสูงสุด 6 ครั้ง"
-      }
+      },
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/black-sperm-ur-plus.webp"
     },
     {
       "id": "overgrown-rover-ur-plus",
@@ -57,7 +58,8 @@
         "basic": "พ่นกระสุนพลังงานใส่เป้าหมายเดี่ยว สร้างดาเมจตามสัดส่วน HP สูงสุด พร้อมลด ATK ของเป้าหมาย และฟื้นฟู HP ให้ตนเอง",
         "ultimate": "ยิงระเบิดคลื่นพลังงานความร้อนทำลายล้างใส่ศัตรูทั้งทีม มอบสถานะลดดาเมจแท้ (True DMG Reduction) ให้ตนเองและดูดซับดาเมจแทนเพื่อนร่วมทีมแถวหน้า",
         "passive": "ป้อมปราการสุนัขเฝ้าประตู ลดดาเมจแท้ (True DMG Reduction สูงถึง 75%+) และลดดาเมจเบิร์สให้ทีม เมื่อถูกโจมตีจะสวนกลับอัตโนมัติด้วยคลื่นพลังงานหมู่ (AoE Retaliation) ลดพลังโจมตีศัตรู พร้อมกลไกฟื้นคืนชีพกลับมาสู้ต่อได้หลายครั้ง"
-      }
+      },
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/overgrown-rover-ur-plus.webp"
     },
     {
       "id": "homeless-emperor-ur-plus",
@@ -78,7 +80,8 @@
         "basic": "ยิงลูกบอลแสงเทวะใส่เป้าหมายเดี่ยว สร้างดาเมจสาย Esper พร้อมสะสมพลังงานแสงศักดิ์สิทธิ์",
         "ultimate": "ปลดปล่อยพายุลูกบอลแสงพลังงานทำลายล้างถล่มศัตรูทั้งทีมแบบหลายฮิต (Multi-hit AoE) สร้าง Specialized Direct DMG มหาศาล กวาดล้างแถวหลังศัตรูตั้งแต่เทิร์นแรก",
         "passive": "พลังประทานจากพระเจ้า (God's Gift) เพิ่มความเร็วเปิดเกมสูงสุดของทีม (Speedster) ยิ่งสะสมลูกบอลแสงยิ่งเพิ่มอัตราคริติคอลและความแรงคริติคอล ทะลวงแนวรับศัตรูได้อย่างรวดเร็ว"
-      }
+      },
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/homeless-emperor-ur-plus.webp"
     },
     {
       "id": "zombieman-ur-plus",
@@ -99,7 +102,8 @@
         "basic": "ยิงปืนพกและฟันดาบใส่เป้าหมายเดี่ยว สร้างดาเมจกายภาพ พร้อมฟื้นฟู HP ให้เพื่อนร่วมทีมที่มีเลือดน้อยที่สุด",
         "ultimate": "สาดกระสุนและระเบิดประจัญบานใส่ศัตรูทั้งแถว/ทั้งสนาม ลบล้างบัฟศัตรู และกระจายผลการฟื้นฟู HP ให้เพื่อนร่วมทีมทุกคนต่อเนื่อง 2 เทิร์น",
         "passive": "การฟื้นฟูเซลล์ระดับสุดยอด เมื่อได้รับดาเมจถึงตายจะไม่ตายและคืนชีพกลับมาพร้อมเลือดเต็มทันทีหลายครั้ง ต้านทานทีมสปีดเบิร์สได้อย่างสมบูรณ์แบบ พร้อมลบล้างสถานะควบคุม (CC) และดีบัฟ ช่วยประคองทีมในไฟต์ยืดเยื้อ"
-      }
+      },
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/zombieman-ur-plus.webp"
     },
     {
       "id": "child-emperor-ur-plus",
@@ -121,7 +125,8 @@
         "ultimate": "เรียกอาวุธขั้นสูงโจมตีพื้นที่รูปกากบาท (Cross-Area) สร้าง Specialized Direct DMG 5000%–7000% เพิกเฉยต่อการหลบหลีก (Specialized Evasion) และเจาะเกราะยืนหยัด (Unyielding) พร้อมลดจำนวนครั้งการฟื้นคืนชีพ (Re-Battle) ของศัตรูลง 3–4 ครั้ง",
         "passive": "ตนเองได้รับ Specialized Non-Crit DMG Reduction 80%–90% พร้อมมอบภูมิคุ้มกันการดูดและล็อกพลังงาน (Energy Lock Immunity) แก่เพื่อนร่วมทีมถาวร ปลุกพลังมอบลดดาเมจแท้ (True DMG Reduction) 90%+ ให้ทั้งทีม",
         "core": "มอบพลังงาน 3–4 แต้มต่อเทิร์น สร้างโล่ [Tenacity] มหาศาลเมื่อพันธมิตรติดบล็อก มีกลไกชุบชีวิตเพื่อนร่วมทีมที่ล้มลง และบัฟค่าสถานะ ATK/DEF ทั้งทีม"
-      }
+      },
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/child-emperor-ur-plus.webp"
     },
     {
       "id": "gale-wind-hellfire-flame-ur-plus",
@@ -142,7 +147,8 @@
         "basic": "ระบำดาบนินจาคู่โจมตีเป้าหมายเดี่ยวด้วยความเร็วเหนือเสียง สร้างดาเมจกายภาพต่อเนื่อง",
         "ultimate": "กระบวนท่านินจาสังหารคู่ โจมตีแทงทะลวงแนวตั้ง (Column) 5 ฮิต ดาเมจ 9000%–12000% แล้วตามซ้ำด้วยการฟันแนวนอน (Row) 11000%–15000% เจาะทะลุเกราะ และล็อกการฟื้นฟูเลือดของศัตรูถาวรตั้งแต่รอบที่ 3",
         "passive": "ความเร็วสูงสุดแห่งหมู่บ้านนินจา ได้รับค่าสปีดและความแม่นยำมหาศาล เจาะทะลุการป้องกันของสายแทงก์ ลดทอนดาเมจทั่วไปที่ได้รับ และมีอัตราการหลบหลีกการโจมตีสูงมาก"
-      }
+      },
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/gale-wind-and-hellfire-flame-ur-plus.webp"
     },
     {
       "id": "phoenix-man-ur-plus",
@@ -163,7 +169,8 @@
         "basic": "พุ่งจิกด้วยกรงเล็บเพลิงผลาญใส่เป้าหมายเดี่ยว สร้างดาเมจพลังจิตพร้อมติดสถานะเผาไหม้",
         "ultimate": "ปล่อยเพลิงฟีนิกซ์ทำลายล้างรูปกากบาท 5 ฮิต สร้าง Specialized Direct DMG สูงสุด 15000% โดยฮิตแรกมีโอกาส 150% แปะสถานะเพลิงเผาวิญญาณขั้นสูง (Extreme Burn) แบบถาวร",
         "passive": "เพลิงอมตะแห่งการกำเนิดใหม่ (Rebirth Enhancement) ลดดาเมจ Non-Crit 80%–90% เผาผลาญศัตรูด้วยกลไก [Soul Burn] ตัดรอบชุบชีวิต (Re-Battle) และลบล้างสแต็กอมตะ [Invincible] ของศัตรู พร้อมต้านทานสถานะ CC พื้นฐานครบ (Stun, Chaos, Lock, Silence)"
-      }
+      },
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/phoenix-man-ssr-plus.webp"
     },
     {
       "id": "bang-bomb-ur-plus",
@@ -184,7 +191,8 @@
         "basic": "ผสานหมัดสายน้ำทุบศิลาและหมัดวายุตัดเหล็กโจมตีเป้าหมายเดี่ยว สร้างดาเมจกายภาพ",
         "ultimate": "เพลงหมัดประสานมังกรสะท้านภพ โจมตีแถวหน้าหรือทั้งทีมศัตรูอย่างรุนแรง มอบโล่ป้องกันและลดทอนความเสียหายมหาศาลให้ทั้งทีม",
         "passive": "ผสานพลังสองปรมาจารย์ เมื่อพันธมิตรถูกโจมตี ทั้งสองจะออกท่าสวนกลับ (Counter-attack) อย่างต่อเนื่อง ลดทอนดาเมจคริติคอลที่ทีมได้รับ และเสริมความแข็งแกร่งให้แนวหน้า"
-      }
+      },
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/bang-and-bomb-ur-plus.webp"
     },
     {
       "id": "g5-ur-plus",
@@ -205,7 +213,8 @@
         "basic": "ฟันดาบเลเซอร์ความถี่สูงใส่เป้าหมายเดี่ยวด้วยระบบคำนวณจักรกล",
         "ultimate": "ปลดล็อกโมดูลปืนกลหนัก กราดยิงเลเซอร์และมิสไซล์ทำลายล้างทั้งทีมศัตรู เพิ่มโบนัสดาเมจเมื่อมีเพื่อนร่วมทีมสาย Hi-Tech หรือฝั่งปีศาจ",
         "passive": "คอร์การต่อสู้ปรับตัว คัดลอกและวิเคราะห์ทักษะศัตรู ออกท่าโจมตีต่อเนื่องเมื่อมีคนใช้สกิล กางเกราะพลังงานดูดซับดาเมจ และลดพลังป้องกันของศัตรูลง"
-      }
+      },
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/g5-ur-plus.webp"
     },
     {
       "id": "atomic-samurai-ur-plus",
@@ -226,7 +235,8 @@
         "basic": "เพลงดาบตัดพริบตา ฟันดาบใส่เป้าหมายเดี่ยวด้วยความเร็วสูง",
         "ultimate": "เพลงดาบอะตอมมิกสะบั้นภพ ฟันดาบนับร้อยฮิตใส่ศัตรูทั้งทีม สร้างดาเมจฟันหมู่รุนแรง ทะลุเกราะป้องกันและลดอัตราการฟื้นฟูของศัตรู",
         "passive": "จิตวิญญาณแห่งดาบประสาน เมื่อเพื่อนร่วมทีมสาย Duelist (อาวุธ) ออกแอ็กชัน อะตอมมิก ซามูไร จะออกท่าฟันซ้ำ (Follow-up Slash) ไล่สังหารศัตรูทันทีโดยไม่เสียเทิร์น"
-      }
+      },
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/atomic-samurai-ur-plus.webp"
     },
     {
       "id": "nyan-ur-plus",
@@ -247,7 +257,8 @@
         "basic": "กรงเล็บเฉือนเนื้อ ข่วนเป้าหมายเดี่ยว แปะสถานะเลือดไหล",
         "ultimate": "กรงเล็บฉีกมิติสาดแถวหลัง ลอดผ่านช่องแคบพุ่งเข้าโจมตีแถวหลังของศัตรูทั้งหมด ปิดช่องว่างการตั้งรับและทำให้ศัตรูติดสถานะหวาดกลัว/ลด ATK",
         "passive": "ร่างยืดหยุ่นไร้โครงร่าง มอบสปีดเริ่มต้นสูงสุดของเกม หลบหลีกการโจมตีเป้าหมายเดี่ยวและหมู่ได้อย่างแม่นยำ พร้อมสวนกลับศัตรูที่โจมตีพลาดทันที"
-      }
+      },
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/nyan-ur-plus.webp"
     },
     {
       "id": "tatsumaki-ur-plus",
@@ -268,7 +279,8 @@
         "basic": "อุกกาบาตพลังจิต ขว้างหินยักษ์กระแทกเป้าหมายเดี่ยว สร้างดาเมจพลังจิต",
         "ultimate": "มหาพายุไซโคลนพลังจิต ได้รับ Fury 20% และ Piercing สร้าง Specialized Direct DMG 5000%–7000% ใส่ศัตรูทั้ง 6 ตัว กวาดล้างแนวหลังราบคาบ",
         "passive": "สนามพลังจิตครอบงำ เมื่อศัตรูออกแอ็กชันจะโดนลงโทษด้วยดาเมจสะท้อนพลังจิตทันที พร้อมลดค่าความต้านทานคริติคอลของศัตรูทั้งสนาม"
-      }
+      },
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/tatsumaki-terrible-tornado-ur-plus.webp"
     },
     {
       "id": "amai-mask-ur-plus",
@@ -289,7 +301,8 @@
         "basic": "หมัดพิฆาตไร้ปรานี ชกเป้าหมายเดี่ยวด้วยความรุนแรง",
         "ultimate": "กระหน่ำพิพากษาตัวแบก โจมตีเป้าหมายเดี่ยวแถวหน้าหรือตัวหลักศัตรูแบบหลายฮิต ดาเมจคริติคอลทวีคูณ เจาะทะลุเกราะเพื่อปิดบัญชีในเทิร์นเดียว",
         "passive": "ความเดือดดาลแห่งความยุติธรรม สะสมอัตราคริติคอลและความแรงคริติคอลเพิ่มขึ้นเรื่อยๆ ทุกเทิร์น เมื่อสังหารศัตรูได้จะฟื้นฟู HP และได้แอ็กชันเพิ่มทันที"
-      }
+      },
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/amai-mask-ur-plus.webp"
     },
     {
       "id": "boros-ur-plus",
@@ -310,7 +323,8 @@
         "basic": "หมัดคลื่นทำลายล้าง ปล่อยหมัดคลื่นพลังงานใส่เป้าหมายเดี่ยว",
         "ultimate": "ระเบิดดวงดาวทำลายล้าง ปลดปล่อยพลังงาน Meteoric Burst โจมตีเป้าหมายหลักและกระจายคลื่นกระแทกมหาศาลใส่ศัตรูรอบข้าง",
         "passive": "ราชาแห่งจักรวาล ฟื้นฟู HP มหาศาลเมื่อเลือดลดต่ำ มีสถานะยืนระยะอมตะชั่วขณะ และเพิ่มสเกลด้าเมจตามจำนวนหลอดพลังงานของทีม"
-      }
+      },
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/boros-ur-plus.webp"
     },
     {
       "id": "genos-ur-plus",
@@ -331,7 +345,8 @@
         "basic": "ปืนใหญ่เผาผลาญ ยิงลำแสงความร้อนใส่เป้าหมายเดี่ยว",
         "ultimate": "มหาปืนใหญ่เพลิงเผาผลาญโลก ระเบิดเพลิง 5 ฮิตใส่ศัตรูทั้งทีม สร้าง Specialized Direct DMG สูงสุด 7000% เพิกเฉยการหลบหลีกและเจาะเกราะ Unyielding",
         "passive": "คอร์พลังงานเตาปฏิกรณ์ เพิ่ม ATK และคริติคอลตามจำนวนศัตรูที่ติดเผาไหม้ หากได้รับดาเมจถึงตายจะปล่อยระเบิดคลื่นความร้อนทำลายล้างก่อนรีบูตระบบ"
-      }
+      },
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/genos-ur-plus.webp"
     },
     {
       "id": "garou-ur",
@@ -352,7 +367,467 @@
         "basic": "หมัดสายน้ำทุบศิลา ชกเป้าหมายเดี่ยว แปะสถานะบาดเจ็บภายใน",
         "ultimate": "กระบวนท่าตัดผ่าแปดทิศ กระโดดโจมตีหมู่ศัตรูทั้งทีม แปะสถานะบาดเจ็บภายใน (Internal Injury) รุนแรง",
         "passive": "สัญชาตญาณสัตว์ป่าวิวัฒนาการ ออกท่าโจมตีตามซ้ำ (Follow-up) ทุกครั้งที่เพื่อนร่วมทีมโจมตี พร้อมฟื้นคืนชีพเมื่อถูกโจมตีถึงตาย และเพิ่มสปีด/ดาเมจอย่างต่อเนื่อง"
-      }
+      },
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/garou-ur.webp"
+    },
+    {
+      "id": "gyoro-gyoro-ur",
+      "name": "Gyoro-Gyoro",
+      "nameTh": "เกียวโรเกียวโร",
+      "rarity": "UR",
+      "faction": "Monster",
+      "classType": "Esper",
+      "role": "คอร์สายพลังจิต / บัฟเลือดและดีบัฟสนาม",
+      "isCore": true,
+      "tier": "A",
+      "cnRelease": "2025",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Monster",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/gyoro-gyoro-ur.webp",
+      "skillsSummary": "ตัวละครคอร์ฝั่งปีศาจสาย Esper ช่วยเสริมพลังชีวิต คุมพลังงาน และสร้างความได้เปรียบด้านดีบัฟให้ทั้งทีม"
+    },
+    {
+      "id": "metal-bat-v2-ur",
+      "name": "Metal Bat V2",
+      "nameTh": "กระบองเหล็ก V2",
+      "rarity": "UR",
+      "faction": "Hero",
+      "classType": "Grappler",
+      "role": "แทงก์สายสวนกลับ / ยิ่งโดนตียิ่งแรง",
+      "isCore": false,
+      "tier": "A",
+      "cnRelease": "2025",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Hero",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/metal-bat-v2-ur.webp",
+      "skillsSummary": "ร่างอัปเกรดสายต่อสู้ ยืนรับดาเมจได้สูงพร้อมสะสมความโกรธเพื่อสวนกลับอย่างรุนแรง"
+    },
+    {
+      "id": "sonic-v2-ur",
+      "name": "Sonic V2",
+      "nameTh": "โซนิค V2",
+      "rarity": "UR",
+      "faction": "Monster",
+      "classType": "Duelist",
+      "role": "ตัวเร่งสปีดทีม / แอสซาซินแถวหลัง",
+      "isCore": false,
+      "tier": "A",
+      "cnRelease": "2025",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Monster",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/sonic-v2-ur.webp",
+      "skillsSummary": "เพิ่มความเร็วให้ทีมอย่างมาก โจมตีเป้าหมายด้วยความเร็วสูงและสร้างสถานะบาดแผล/เจาะเกราะ"
+    },
+    {
+      "id": "pig-god-ur",
+      "name": "Pig God",
+      "nameTh": "เทพหมู",
+      "rarity": "UR",
+      "faction": "Hero",
+      "classType": "Grappler",
+      "role": "แทงก์เลือดมหาศาล / ดูดซับดาเมจและฮีลตัวเอง",
+      "isCore": false,
+      "tier": "A",
+      "cnRelease": "2025",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Hero",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/pig-god-ur.webp",
+      "skillsSummary": "ตัวชนสายเลือดเยอะที่ทำดาเมจตามค่า Max HP และช่วยฟื้นฟู/ลดแรงปะทะให้เพื่อนร่วมทีม"
+    },
+    {
+      "id": "carnage-kabuto-ur",
+      "name": "Carnage Kabuto",
+      "nameTh": "คาบูโตะ",
+      "rarity": "UR",
+      "faction": "Monster",
+      "classType": "Grappler",
+      "role": "แทงก์สะท้อนดาเมจ / ยืนระยะแถวหน้า",
+      "isCore": false,
+      "tier": "A",
+      "cnRelease": "2025",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Monster",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/carnage-kabuto-ur.webp",
+      "skillsSummary": "สะท้อนความเสียหายกลับใส่ศัตรูที่โจมตีเข้ามา พร้อมฟื้นฟูเลือดและยืนชนแถวหน้าได้เหนียวแน่น"
+    },
+    {
+      "id": "subterranean-king-ur",
+      "name": "Subterranean King",
+      "nameTh": "ราชาใต้ดิน",
+      "rarity": "UR",
+      "faction": "Monster",
+      "classType": "Duelist",
+      "role": "เผาไหม้ต่อเนื่อง / โจมตีตามซ้ำ",
+      "isCore": false,
+      "tier": "A",
+      "cnRelease": "2025",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Monster",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/subterranean-king-ur.webp",
+      "skillsSummary": "สร้างสถานะเผาไหม้ (Burn) และโจมตีตามซ้ำเป้าหมายที่ติดไฟ เพิ่มดาเมจต่อเนื่องให้ทีมสายไฟ"
+    },
+    {
+      "id": "drive-knight-ur",
+      "name": "Drive Knight",
+      "nameTh": "อัศวินขับเคลื่อน",
+      "rarity": "UR",
+      "faction": "Hero",
+      "classType": "Hi-Tech",
+      "role": "คอร์สายสนามพลัง / โล่และควบคุมพลังงาน",
+      "isCore": true,
+      "tier": "A",
+      "cnRelease": "2025",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Hero",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/drive-knight-ur.webp",
+      "skillsSummary": "ตัวคอร์ยุค UR ที่โดดเด่นเรื่องโล่ Field ป้องกันและช่วยจัดการพลังงานของทีมในไฟต์ระยะยาว"
+    },
+    {
+      "id": "hellish-blizzard-ur",
+      "name": "Hellish Blizzard",
+      "nameTh": "ฟุบุกิ",
+      "rarity": "UR",
+      "faction": "Hero",
+      "classType": "Esper",
+      "role": "ซัพพอร์ตพลังจิต / โล่และฟื้นฟูทีม",
+      "isCore": false,
+      "tier": "A",
+      "cnRelease": "2025",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Hero",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/hellish-blizzard-ur.webp",
+      "skillsSummary": "ซัพพอร์ตฝั่งฮีโร่ที่มอบโล่ป้องกัน ฮีล และเสริมพลังโจมตีให้ทีมสายพลังจิต"
+    },
+    {
+      "id": "deep-sea-king-ur",
+      "name": "Deep Sea King",
+      "nameTh": "ราชาทะเลลึก",
+      "rarity": "UR",
+      "faction": "Monster",
+      "classType": "Grappler",
+      "role": "คอร์สายสวนกลับ / กรดกัดกร่อนและถึกทน",
+      "isCore": true,
+      "tier": "A",
+      "cnRelease": "2025",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Monster",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/deep-sea-king-ur.webp",
+      "skillsSummary": "ตัวคอร์สายถึกและกัดกร่อน (Corrode) ช่วยลดดาเมจและสวนกลับศัตรูเมื่อทีมถูกโจมตี"
+    },
+    {
+      "id": "zombieman-ur",
+      "name": "Zombieman",
+      "nameTh": "ซอมบี้แมน",
+      "rarity": "UR",
+      "faction": "Hero",
+      "classType": "Duelist",
+      "role": "ฟื้นฟูต่อเนื่อง / อมตะและสร้างบาดเจ็บภายใน",
+      "isCore": false,
+      "tier": "A",
+      "cnRelease": "2024",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Hero",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/zombieman-ur.webp",
+      "skillsSummary": "ยืนหยัดได้นานด้วยการคืนชีพและฟื้นฟูพลังชีวิตให้เพื่อนร่วมทีม พร้อมแปะสถานะบาดเจ็บภายใน"
+    },
+    {
+      "id": "child-emperor-ur",
+      "name": "Child Emperor",
+      "nameTh": "จักรพรรดิเด็ก",
+      "rarity": "UR",
+      "faction": "Hero",
+      "classType": "Hi-Tech",
+      "role": "ซัพพอร์ตสตั๊น / บัฟเบิร์สและพลังงาน",
+      "isCore": false,
+      "tier": "A",
+      "cnRelease": "2024",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Hero",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/child-emperor-ur.webp",
+      "skillsSummary": "เปิดจังหวะด้วยสตั๊นและบัฟพลังโจมตีให้แถวเดียวกัน เหมาะสำหรับทีมบุกเร็ว"
+    },
+    {
+      "id": "mosquito-girl-ur",
+      "name": "Mosquito Girl",
+      "nameTh": "ราชินียุง",
+      "rarity": "UR",
+      "faction": "Monster",
+      "classType": "Esper",
+      "role": "ดูดเลือด / ชุบชีวิตและซัพพอร์ตทีมปีศาจ",
+      "isCore": false,
+      "tier": "A",
+      "cnRelease": "2024",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Monster",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/mosquito-girl-ur.webp",
+      "skillsSummary": "ฟื้นฟูเลือดทั้งทีม เรียกฝูงยุงช่วยโจมตีและมีกลไกคืนชีพช่วยยื้อไฟต์"
+    },
+    {
+      "id": "flashy-flash-ur",
+      "name": "Flashy Flash",
+      "nameTh": "แฟลชประกายแสง",
+      "rarity": "UR",
+      "faction": "Hero",
+      "classType": "Duelist",
+      "role": "สปีดสูงสุด / ดาเมจหมู่และตามซ้ำ",
+      "isCore": false,
+      "tier": "A",
+      "cnRelease": "2024",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Hero",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/flashy-flash-ur.webp",
+      "skillsSummary": "ฮีโร่สายความเร็วสูง เปิดเกมโจมตีหมู่และออกสกิลตามซ้ำต่อเนื่องอย่างรวดเร็ว"
+    },
+    {
+      "id": "gouketsu-ur",
+      "name": "Gouketsu",
+      "nameTh": "โกเค็ตสึ",
+      "rarity": "UR",
+      "faction": "Monster",
+      "classType": "Grappler",
+      "role": "คอร์สายศิลปะการต่อสู้ / ลดดาเมจและดาเมจหมู่",
+      "isCore": true,
+      "tier": "A",
+      "cnRelease": "2024",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Monster",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/gouketsu-ur.webp",
+      "skillsSummary": "ตัวคอร์สายถึกและทำดาเมจหมู่ ลดความเสียหายที่ทีมได้รับพร้อมฮีลตัวเอง"
+    },
+    {
+      "id": "genos-ur",
+      "name": "Genos",
+      "nameTh": "เจนอส",
+      "rarity": "UR",
+      "faction": "Hero",
+      "classType": "Hi-Tech",
+      "role": "เบิร์สเผาไหม้หมู่ / ระเบิดพลัง",
+      "isCore": false,
+      "tier": "A",
+      "cnRelease": "2024",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Hero",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/genos-ur.webp",
+      "skillsSummary": "ปล่อยลำแสงเผาไหม้ทั้งสนามและระเบิดดาเมจตามค่า HP สูงสุด"
+    },
+    {
+      "id": "hellfire-flame-ur",
+      "name": "Hellfire Flame",
+      "nameTh": "เฮลไฟร์เฟลม",
+      "rarity": "UR",
+      "faction": "Monster",
+      "classType": "Duelist",
+      "role": "สปีดเบิร์ส / เผาไหม้แถว",
+      "isCore": false,
+      "tier": "A",
+      "cnRelease": "2024",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Monster",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/hellfire-flame-ur.webp",
+      "skillsSummary": "นินจาปีศาจสายความเร็วที่เน้นเบิร์สดาเมจและแปะสถานะเผาไหม้รุนแรง"
+    },
+    {
+      "id": "melzargard-ur",
+      "name": "Melzargard",
+      "nameTh": "เมลซาร์การ์ด",
+      "rarity": "UR",
+      "faction": "Monster",
+      "classType": "Esper",
+      "role": "แทงก์แบ่งรับดาเมจ / ฟื้นฟูและคืนชีพ",
+      "isCore": false,
+      "tier": "A",
+      "cnRelease": "2024",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Monster",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/melzargard-ur.webp",
+      "skillsSummary": "แบ่งรับความเสียหายแทนเพื่อนร่วมทีมและมีกลไกคืนชีพหลายครั้งเพื่อยื้อเกม"
+    },
+    {
+      "id": "gale-wind-ur",
+      "name": "Gale Wind",
+      "nameTh": "เกลวินด์",
+      "rarity": "UR",
+      "faction": "Monster",
+      "classType": "Duelist",
+      "role": "สปีดควบคุม / สตั๊นและป่วนแนวหลัง",
+      "isCore": false,
+      "tier": "A",
+      "cnRelease": "2024",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Monster",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/gale-wind-ur.webp",
+      "skillsSummary": "นินจาปีศาจสปีดสูง เน้นหยุดการเคลื่อนไหวและล็อกเป้าหมายสำคัญของศัตรู"
+    },
+    {
+      "id": "atomic-samurai-ur",
+      "name": "Atomic Samurai",
+      "nameTh": "อะตอมมิก ซามูไร",
+      "rarity": "UR",
+      "faction": "Hero",
+      "classType": "Duelist",
+      "role": "ดาเมจฟันหมู่ / แตกหักและตามซ้ำ",
+      "isCore": false,
+      "tier": "A",
+      "cnRelease": "2024",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Hero",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/atomic-samurai-ur.webp",
+      "skillsSummary": "โจมตีหมู่พร้อมสถานะแตกหัก (Shatter) และฟันตามซ้ำร่วมกับเพื่อนสาย Duelist"
+    },
+    {
+      "id": "king-ur",
+      "name": "King",
+      "nameTh": "คิง",
+      "rarity": "UR",
+      "faction": "Hero",
+      "classType": "Esper",
+      "role": "ล็อกพลังงานศัตรู / บัฟและคุมเกม",
+      "isCore": false,
+      "tier": "A",
+      "cnRelease": "2024",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Hero",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/king-ur.webp",
+      "skillsSummary": "ปิดผนึกพลังงานของศัตรูไม่ให้ใช้อัลติเมท พร้อมบัฟพลังโจมตีและฟื้นฟูให้ทีม"
+    },
+    {
+      "id": "bom-bengpu-ur",
+      "name": "Bom/Bengpu",
+      "nameTh": "บอมบ์",
+      "rarity": "UR",
+      "faction": "Hero",
+      "classType": "Grappler",
+      "role": "คอร์สายโล่ / ป้องกันและสวนกลับ",
+      "isCore": true,
+      "tier": "A",
+      "cnRelease": "2024",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Hero",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/bom-bengpu-ur.webp",
+      "skillsSummary": "ตัวคอร์สายตั้งรับที่มอบโล่ป้องกันหนาและช่วยเพิ่มความอึดให้ทั้งทีม"
+    },
+    {
+      "id": "metal-bat-ur",
+      "name": "Metal Bat",
+      "nameTh": "กระบองเหล็ก",
+      "rarity": "UR",
+      "faction": "Hero",
+      "classType": "Grappler",
+      "role": "แทงก์อมตะ / สะท้อนและสวนกลับ",
+      "isCore": false,
+      "tier": "A",
+      "cnRelease": "2024",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Hero",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/metal-bat-ur.webp",
+      "skillsSummary": "ยืนชนด้วยสถานะอมตะและสวนกลับด้วยความเสียหายตามเลือดที่เสียไป"
+    },
+    {
+      "id": "boros-ur",
+      "name": "Boros",
+      "nameTh": "โบรอส",
+      "rarity": "UR",
+      "faction": "Monster",
+      "classType": "Esper",
+      "role": "เบิร์สเดี่ยวและหมู่ / แปลงร่าง",
+      "isCore": false,
+      "tier": "A",
+      "cnRelease": "2024",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Monster",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/boros-ur.webp",
+      "skillsSummary": "สร้างความเสียหายรุนแรงมากต่อเป้าหมายหลักและกระแทกดาเมจต่อให้ทีมศัตรู"
+    },
+    {
+      "id": "suiryu-ur",
+      "name": "Suiryu",
+      "nameTh": "ซุยริว",
+      "rarity": "UR",
+      "faction": "Hero",
+      "classType": "Grappler",
+      "role": "คอร์สายบุก / ตามซ้ำและคริติคอลสูง",
+      "isCore": true,
+      "tier": "A",
+      "cnRelease": "2024",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Hero",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/suiryu-ur.webp",
+      "skillsSummary": "ตัวคอร์สายศิลปะการต่อสู้ที่เน้นการโจมตีตามซ้ำและปิดเกมอย่างรวดเร็ว"
+    },
+    {
+      "id": "g4-ur",
+      "name": "G4",
+      "nameTh": "หุ่นยนต์ G4",
+      "rarity": "UR",
+      "faction": "Monster",
+      "classType": "Hi-Tech",
+      "role": "ดาเมจเลเซอร์ / บัฟทีมจักรกล",
+      "isCore": false,
+      "tier": "A",
+      "cnRelease": "2024",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Monster",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/g4-ur.webp",
+      "skillsSummary": "ยิงเลเซอร์ทำดาเมจทะลุเกราะและเสริมพลังให้ตัวละครสาย Hi-Tech"
+    },
+    {
+      "id": "sonic-v1-ur",
+      "name": "Sonic V1",
+      "nameTh": "โซนิค V1",
+      "rarity": "UR",
+      "faction": "Monster",
+      "classType": "Duelist",
+      "role": "เร่งสปีด / เจาะแนวหลัง",
+      "isCore": false,
+      "tier": "A",
+      "cnRelease": "2024",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Monster",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/sonic-v1-ur.webp",
+      "skillsSummary": "ตัวเร่งความเร็วฝั่งปีศาจรุ่นแรกที่ช่วยชิงจังหวะเปิดเกมและทำดาเมจแถวหลัง"
+    },
+    {
+      "id": "tatsumaki-ur",
+      "name": "Tatsumaki/Terrible Tornado",
+      "nameTh": "ทัตสึมากิ",
+      "rarity": "UR",
+      "faction": "Hero",
+      "classType": "Esper",
+      "role": "ดาเมจพลังจิตหมู่ / สนามแรงโน้มถ่วง",
+      "isCore": false,
+      "tier": "A",
+      "cnRelease": "2023",
+      "globalRelease": "เข้าแล้ว",
+      "releasedOnGlobal": true,
+      "stoneType": "Hero",
+      "avatar": "https://media.onepunchmanthestrongesttips.com/characters/avatars/tatsumaki-terrible-tornado-ur.webp",
+      "skillsSummary": "ตัวละคร UR รุ่นแรกของเกม ปล่อยพลังจิตโจมตีทั้งสนามพร้อมสร้างสนามแรงโน้มถ่วง"
     }
   ],
   "banners": [

@@ -116,7 +116,7 @@
     <!-- Navigation Tabs -->
     <nav class="tabs">
       <button class="tab active" data-tab="planner">📅 ตารางตู้ UR+ & คำนวณตั๋วดำ</button>
-      <button class="tab" data-tab="characters">📖 ฐานข้อมูลตัวละคร UR+ (CN / Global)</button>
+      <button class="tab" data-tab="characters">📖 ฐานข้อมูลตัวละคร UR / UR+</button>
     </nav>
 
     <!-- Tab 1: Banner Schedule & Planner -->
@@ -197,13 +197,15 @@
       <div class="panel">
         <div class="panel-header wrap">
           <div>
-            <h2>📖 อ้างอิงความสามารถตัวละคร UR+ (เซิฟจีน & Global)</h2>
-            <p class="muted">เซิฟ Global ตามหลังเซิฟจีนประมาณ 4 เดือน (ข้อมูลล่าสุดถึง UR+ Phoenix Man)</p>
+            <h2>📖 ฐานข้อมูลตัวละคร UR / UR+ (เซิฟจีน & Global)</h2>
+            <p class="muted">รวมตัวละครระดับ UR+ และ UR ทั้งหมด พร้อมรูปและข้อมูลความสามารถ</p>
           </div>
           <div class="char-controls">
             <input type="search" id="charSearch" placeholder="ค้นหาชื่อตัวละคร หรือสกิล..." />
             <select id="charFilterFaction">
-              <option value="ALL">ทุกฝั่ง</option>
+              <option value="ALL">ทั้งหมด (UR+ & UR)</option>
+              <option value="UR+">เฉพาะระดับ UR+</option>
+              <option value="UR">เฉพาะระดับ UR</option>
               <option value="Hero">ฝั่งฮีโร่ (หินแดงฮีโร่)</option>
               <option value="Monster">ฝั่งปีศาจ (หินแดงปีศาจ)</option>
               <option value="CORE">เฉพาะตัวคอร์ (CORE)</option>
