@@ -719,6 +719,7 @@ function renderCharacters() {
           <div class="skill-row"><span class="skill-tag skill-basic">โจมตีทั่วไป</span><span>${escapeHtml(c.skills.basic)}</span></div>
           <div class="skill-row"><span class="skill-tag skill-ult">อัลติเมท</span><span>${escapeHtml(c.skills.ultimate)}</span></div>
           <div class="skill-row"><span class="skill-tag skill-passive">พาสซีฟ</span><span>${escapeHtml(c.skills.passive)}</span></div>
+          ${c.skills.awaken ? `<div class="skill-row"><span class="skill-tag skill-awaken">ปลุกพลัง</span><span>${escapeHtml(c.skills.awaken)}</span></div>` : ''}
           ${c.skills.core ? `<div class="skill-row"><span class="skill-tag skill-core">สกิลคอร์</span><span>${escapeHtml(c.skills.core)}</span></div>` : ''}
         ` : escapeHtml(c.skillsSummary || '')}
       </div>
