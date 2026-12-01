@@ -49,6 +49,21 @@ function initSupabase() {
   supabaseClient = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
 }
 
+function isBannerArrived(banner, now = new Date()) {
+  if (!banner || !banner.month || !banner.month.includes('-')) return false;
+  const [yStr, mStr] = banner.month.split('-');
+  const year = parseInt(yStr, 10);
+  const month = parseInt(mStr, 10);
+  if (!year || !month) return false;
+
+  // ต้นเดือนเริ่มวันที่ 1 เวลา 00:00:00, กลางเดือนเริ่มวันที่ 16 เวลา 00:00:00
+  const startDate = banner.half === 'early'
+    ? new Date(year, month - 1, 1, 0, 0, 0, 0)
+    : new Date(year, month - 1, 16, 0, 0, 0, 0);
+
+  return now >= startDate;
+}
+
 function isBannerExpired(banner, now = new Date()) {
   if (!banner || !banner.month || !banner.month.includes('-')) return false;
   const [yStr, mStr] = banner.month.split('-');
@@ -529,15 +544,20 @@ function renderPlanner() {
     const decision = normalizeDecision(b.decision);
     const activePull = isPullDecision(decision);
     const pullWeapon = Boolean(b.pullWeapon);
-    const income = Number(b.ticketIncome ?? defaultIncome);
+    const arrived = isBannerArrived(b);
+    const income = arrived ? 0 : Number(b.ticketIncome ?? defaultIncome);
+    const weaponIncome = arrived ? 0 : defaultWeaponIncome;
     const beforePull = runningTickets + income;
-    const spend = activePull ? getDefaultTicketsForDecision(decision, defaultPity) : 0;
+    const expectedTickets = activePull
+      ? Number(b.plannedTickets > 0 ? b.plannedTickets : getDefaultTicketsForDecision(decision, defaultPity))
+      : 0;
+    const spend = activePull ? expectedTickets : 0;
     const rawAfter = beforePull - spend;
     const deficitAmount = rawAfter < 0 ? Math.abs(rawAfter) : 0;
     const afterPull = Math.max(0, rawAfter);
     const isDeficit = rawAfter < 0;
 
-    const weaponBefore = runningWeaponTickets + defaultWeaponIncome;
+    const weaponBefore = runningWeaponTickets + weaponIncome;
     const canSpendWeapon = pullWeapon && activePull;
     const weaponSpend = canSpendWeapon ? WEAPON_PITY : 0;
     const rawWeaponAfter = weaponBefore - weaponSpend;
@@ -570,7 +590,7 @@ function renderPlanner() {
       <tr class="${rowClass}">
         <td style="white-space:nowrap;">
           <strong>${escapeHtml(b.monthLabel || formatMonthTh(b.month))}</strong>
-          <div class="proj-sub">${b.half === 'early' ? 'ต้นเดือน' : 'กลางเดือน'} • +${income} / +${defaultWeaponIncome}</div>
+          <div class="proj-sub">${b.half === 'early' ? 'ต้นเดือน' : 'กลางเดือน'} • ${arrived ? '<span style="color:#facc15;">กำลังเปิด (+0)</span>' : `+${income} / +${weaponIncome}`}</div>
         </td>
         <td>
           <div class="banner-char-row">
@@ -594,6 +614,10 @@ function renderPlanner() {
             <button class="dec-btn ${decision === 'pass3' ? 'active-pass3' : ''}" onclick="setDecision(${idx}, 'pass3')">พาส 3</button>
             <button class="dec-btn ${pullWeapon ? 'active-weapon' : ''}" onclick="toggleWeapon(${idx})">🗡️ กดอาวุธ</button>
           </div>
+        </td>
+        <td>
+          <input type="number" class="ticket-input" min="0" value="${activePull ? expectedTickets : 0}" ${!activePull ? 'disabled' : ''} onchange="updatePlannedTickets(${idx}, this.value)" title="จำนวนตั๋วดำที่คาดว่าจะใช้ (แก้ไขได้)" />
+          ${canSpendWeapon ? `<div class="proj-sub" style="margin-top:3px; color:#fb923c;">🗡️ อาวุธ: ${WEAPON_PITY}</div>` : ''}
         </td>
         <td style="white-space:nowrap;">
           <div class="proj-flow" style="color:${isDeficit ? '#fca5a5' : (activePull ? '#facc15' : '#86efac')}">
@@ -768,6 +792,8 @@ window.setDecision = (idx, decision) => {
   state.banners[idx].decision = decision;
   if (isPullDecision(decision)) {
     state.banners[idx].plannedTickets = getDefaultTicketsForDecision(decision, pity);
+  } else {
+    state.banners[idx].plannedTickets = 0;
   }
   renderPlanner();
   scheduleSave();
