@@ -108,10 +108,28 @@ function getDecisionLabel(dec) {
 
 function getDefaultTicketsForDecision(dec, pity) {
   const d = normalizeDecision(dec);
-  if (d === 'pass3') return pity * 3;
-  if (d === 'pass2') return pity * 2;
-  if (d === 'pass1') return pity;
+  if (d === 'pass3') return 600;
+  if (d === 'pass2') return 300;
+  if (d === 'pass1') return Number(pity) || 180;
   return 0;
+}
+
+function getAwakenCost(dec) {
+  const d = normalizeDecision(dec);
+  if (d === 'pass3') return { stones: 9, orbs: 5 };
+  if (d === 'pass2') return { stones: 7, orbs: 3 };
+  if (d === 'pass1') return { stones: 4, orbs: 1 };
+  return { stones: 0, orbs: 0 };
+}
+
+// การันตีต่อรอบ 300 ครั้ง: หินปลุกตื่น +1 ที่ 50 และ 120 | ลูกแก้วปลุกตื่น +1 ที่ 180 และ 300
+function getBannerMilestoneRewards(ticketsSpent) {
+  const spent = Math.max(0, Number(ticketsSpent) || 0);
+  const fullCycles = Math.floor(spent / 300);
+  const rem = spent % 300;
+  const bonusStones = fullCycles * 2 + (rem >= 50 ? 1 : 0) + (rem >= 120 ? 1 : 0);
+  const bonusOrbs = fullCycles * 2 + (rem >= 180 ? 1 : 0);
+  return { bonusStones, bonusOrbs };
 }
 
 // Keep characters synced with template, merge new banners, and auto-remove expired banners
@@ -528,6 +546,10 @@ function renderPlanner() {
   let totalWeaponSpent = 0;
   let needHeroStones = 0;
   let needMonsterStones = 0;
+  let bonusHeroStones = 0;
+  let bonusMonsterStones = 0;
+  let totalOrbsNeeded = 0;
+  let totalBonusOrbs = 0;
   let hasDeficit = false;
   let hasWeaponDeficit = false;
 
@@ -557,6 +579,9 @@ function renderPlanner() {
     const afterPull = Math.max(0, rawAfter);
     const isDeficit = rawAfter < 0;
 
+    const awakenCost = getAwakenCost(decision);
+    const milestones = activePull ? getBannerMilestoneRewards(spend) : { bonusStones: 0, bonusOrbs: 0 };
+
     const weaponBefore = runningWeaponTickets + weaponIncome;
     const canSpendWeapon = pullWeapon && activePull;
     const weaponSpend = canSpendWeapon ? WEAPON_PITY : 0;
@@ -574,8 +599,15 @@ function renderPlanner() {
     if (activePull) {
       totalPulls++;
       totalSpent += spend;
-      if (ch.faction === 'Hero') needHeroStones += 4;
-      else needMonsterStones += 4;
+      totalOrbsNeeded += awakenCost.orbs;
+      totalBonusOrbs += milestones.bonusOrbs;
+      if (ch.faction === 'Hero') {
+        needHeroStones += awakenCost.stones;
+        bonusHeroStones += milestones.bonusStones;
+      } else {
+        needMonsterStones += awakenCost.stones;
+        bonusMonsterStones += milestones.bonusStones;
+      }
     }
     if (isDeficit) hasDeficit = true;
 
@@ -614,6 +646,7 @@ function renderPlanner() {
             <button class="dec-btn ${decision === 'pass3' ? 'active-pass3' : ''}" onclick="setDecision(${idx}, 'pass3')">พาส 3</button>
             <button class="dec-btn ${pullWeapon ? 'active-weapon' : ''}" onclick="toggleWeapon(${idx})">🗡️ กดอาวุธ</button>
           </div>
+          ${activePull ? `<div class="proj-sub" style="margin-top:4px;">ใช้หิน ${awakenCost.stones} / ลูกแก้ว ${awakenCost.orbs} • <span style="color:#86efac;">การันตี +${milestones.bonusStones} หิน, +${milestones.bonusOrbs} ลูกแก้ว</span></div>` : ''}
         </td>
         <td>
           <input type="number" class="ticket-input" min="0" value="${activePull ? expectedTickets : 0}" ${!activePull ? 'disabled' : ''} onchange="updatePlannedTickets(${idx}, this.value)" title="จำนวนตั๋วดำที่คาดว่าจะใช้ (แก้ไขได้)" />
@@ -636,18 +669,19 @@ function renderPlanner() {
 
   document.getElementById('bannerTableBody').innerHTML = rowsHtml;
 
-  const heroShortfall = Math.max(0, needHeroStones - inv.heroRedStones);
-  const monsterShortfall = Math.max(0, needMonsterStones - inv.monsterRedStones);
-  const totalStonesNeeded = needHeroStones + needMonsterStones;
-  const totalOrbsNeeded = totalPulls;
+  const effectiveHeroStones = inv.heroRedStones + bonusHeroStones;
+  const effectiveMonsterStones = inv.monsterRedStones + bonusMonsterStones;
+  const heroShortfall = Math.max(0, needHeroStones - effectiveHeroStones);
+  const monsterShortfall = Math.max(0, needMonsterStones - effectiveMonsterStones);
   const totalOrbsHave = (state.inventory.orbs || []).reduce((sum, o) => sum + (o.count || 1), 0);
-  const orbShortfall = Math.max(0, totalOrbsNeeded - totalOrbsHave);
+  const effectiveOrbs = totalOrbsHave + totalBonusOrbs;
+  const orbShortfall = Math.max(0, totalOrbsNeeded - effectiveOrbs);
   const boxesNeeded = heroShortfall + monsterShortfall;
   const stonesOk = boxesNeeded <= inv.redStoneSelectorBoxes;
 
   document.getElementById('planSummaryStrip').innerHTML = `
     <div class="sum-box">
-      <div class="sum-title">เป้าหมายที่เลือก "กดสุ่ม / พาส"</div>
+      <div class="sum-title">เป้าหมายที่เลือก "กดพาส"</div>
       <div class="sum-val gold">${totalPulls} ตัว (ใช้ ${totalSpent} ตั๋วดำ)</div>
     </div>
     <div class="sum-box">
@@ -659,16 +693,16 @@ function renderPlanner() {
       <div class="sum-val ${hasWeaponDeficit ? 'warn' : (totalWeaponPulls > 0 ? 'gold' : 'ok')}">${totalWeaponPulls} ชิ้น (${totalWeaponSpent} ใบ) • เหลือ ${runningWeaponTickets}</div>
     </div>
     <div class="sum-box">
-      <div class="sum-title">🔮 ลูกแก้วที่ต้องใช้ / มี</div>
-      <div class="sum-val ${orbShortfall > 0 ? 'warn' : (totalOrbsNeeded > 0 ? 'gold' : 'ok')}">${totalOrbsNeeded} / ${totalOrbsHave} ลูก ${orbShortfall > 0 ? '⚠️ ขาด ' + orbShortfall + ' ลูก' : (totalOrbsNeeded > 0 ? '✓ พอ' : '')}</div>
+      <div class="sum-title">🔮 ลูกแก้วที่ต้องใช้ / มี+การันตี</div>
+      <div class="sum-val ${orbShortfall > 0 ? 'warn' : (totalOrbsNeeded > 0 ? 'ok' : 'ok')}">${totalOrbsNeeded} / ${effectiveOrbs} ลูก ${totalBonusOrbs > 0 ? `(+${totalBonusOrbs} การันตี)` : ''} ${orbShortfall > 0 ? '⚠️ ขาด ' + orbShortfall : (totalOrbsNeeded > 0 ? '✓ พอ' : '')}</div>
     </div>
     <div class="sum-box">
-      <div class="sum-title">หินแดงฮีโร่ที่ต้องใช้ / มี (4 เม็ด/ตัว)</div>
-      <div class="sum-val ${heroShortfall > 0 ? 'gold' : 'ok'}">${needHeroStones} / ${inv.heroRedStones} เม็ด</div>
+      <div class="sum-title">หินแดงฮีโร่ (ใช้ / มี+การันตี)</div>
+      <div class="sum-val ${heroShortfall > 0 ? 'gold' : 'ok'}">${needHeroStones} / ${effectiveHeroStones} เม็ด ${bonusHeroStones > 0 ? `(+${bonusHeroStones})` : ''}</div>
     </div>
     <div class="sum-box">
-      <div class="sum-title">หินแดงปีศาจที่ต้องใช้ / มี (4 เม็ด/ตัว)</div>
-      <div class="sum-val ${monsterShortfall > 0 ? 'gold' : 'ok'}">${needMonsterStones} / ${inv.monsterRedStones} เม็ด</div>
+      <div class="sum-title">หินแดงปีศาจ (ใช้ / มี+การันตี)</div>
+      <div class="sum-val ${monsterShortfall > 0 ? 'gold' : 'ok'}">${needMonsterStones} / ${effectiveMonsterStones} เม็ด ${bonusMonsterStones > 0 ? `(+${bonusMonsterStones})` : ''}</div>
     </div>
     <div class="sum-box">
       <div class="sum-title">กล่องเลือกหินแดงที่ต้องแกะ / มี</div>
