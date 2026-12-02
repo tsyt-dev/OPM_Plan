@@ -613,7 +613,8 @@ function renderPlanner() {
     const arrived = isBannerArrived(b);
     const income = arrived ? 0 : Number(b.ticketIncome ?? defaultIncome);
     const weaponIncome = (!arrived && b.half === 'early') ? weaponPerMonth : 0;
-    const beforePull = runningTickets + income;
+    const startTickets = runningTickets;
+    const beforePull = startTickets + income;
     const expectedTickets = activePull
       ? Number(b.plannedTickets > 0 ? b.plannedTickets : getDefaultTicketsForDecision(decision, defaultPity))
       : 0;
@@ -626,7 +627,8 @@ function renderPlanner() {
     const awakenCost = getAwakenCost(decision);
     const milestones = activePull ? getBannerMilestoneRewards(spend) : { bonusStones: 0, bonusOrbs: 0 };
 
-    const weaponBefore = runningWeaponTickets + weaponIncome;
+    const weaponStart = runningWeaponTickets;
+    const weaponBefore = weaponStart + weaponIncome;
     const canSpendWeapon = pullWeapon && activePull;
     const weaponSpend = canSpendWeapon ? WEAPON_PITY : 0;
     const rawWeaponAfter = weaponBefore - weaponSpend;
@@ -697,14 +699,20 @@ function renderPlanner() {
         </td>
         <td class="cell-remain" data-label="ตั๋วคงเหลือ" style="white-space:nowrap;">
           <div class="proj-flow" style="color:${isDeficit ? '#fca5a5' : (activePull ? '#facc15' : '#86efac')}">
-            ${beforePull} → ${afterPull} ใบ
+            ${(startTickets === afterPull && !activePull) ? `${afterPull} ใบ` : `${startTickets} → ${afterPull} ใบ`}
           </div>
-          ${isDeficit ? `<div class="deficit-tag">⚠️ ขาด ${deficitAmount} ใบ!</div>` : (activePull ? `<div class="proj-sub">${getDecisionLabel(decision)} (-${spend})</div>` : '')}
+          ${isDeficit
+            ? `<div class="deficit-tag">⚠️ มี ${beforePull} • ขาด ${deficitAmount} ใบ!</div>`
+            : (activePull
+                ? `<div class="proj-sub">${getDecisionLabel(decision)} (${income > 0 ? `+${income} / ` : ''}-${spend})</div>`
+                : (income > 0 ? `<div class="proj-sub">+${income} ใบ</div>` : ''))}
           ${canSpendWeapon
             ? (isWeaponDeficit
-                ? `<div class="proj-sub" style="color:#fca5a5;">🗡️ ${weaponBefore} → ${weaponAfter} (ขาด ${weaponDeficitAmount})</div>`
-                : `<div class="proj-sub" style="color:#fdba74;">🗡️ ${weaponBefore} → ${weaponAfter} ใบ</div>`)
-            : `<div class="proj-sub" style="color:#94a3b8;">🗡️ สะสม ${weaponAfter} ใบ</div>`}
+                ? `<div class="proj-sub" style="color:#fca5a5;">🗡️ ${weaponStart} → ${weaponAfter} (ขาด ${weaponDeficitAmount})</div>`
+                : `<div class="proj-sub" style="color:#fdba74;">🗡️ ${weaponStart} → ${weaponAfter} ใบ (${weaponIncome > 0 ? `+${weaponIncome} / ` : ''}-${WEAPON_PITY})</div>`)
+            : (weaponIncome > 0
+                ? `<div class="proj-sub" style="color:#fdba74;">🗡️ ${weaponStart} → ${weaponAfter} ใบ (+${weaponIncome})</div>`
+                : `<div class="proj-sub" style="color:#94a3b8;">🗡️ คงเหลือ ${weaponAfter} ใบ</div>`)}
         </td>
       </tr>
     `;
