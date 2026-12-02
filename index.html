@@ -118,6 +118,7 @@
     <nav class="tabs">
       <button class="tab active" data-tab="planner">📅 ตารางตู้ UR+ & คำนวณตั๋วดำ</button>
       <button class="tab" data-tab="characters">📖 ฐานข้อมูลตัวละคร UR / UR+</button>
+      <button class="tab" data-tab="tierlist">🏆 จัด Tier List</button>
     </nav>
 
     <!-- Tab 1: Banner Schedule & Planner -->
@@ -215,6 +216,63 @@
         </div>
 
         <div id="charGrid" class="char-grid"></div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Tier List (TierMaker Style + Public Community Sharing) -->
+    <section id="tab-tierlist" class="tab-content">
+      <div class="panel">
+        <div class="panel-header wrap">
+          <div>
+            <h2>🏆 จัด Tier List ตัวละคร</h2>
+            <p class="muted">ลากวางตัวละคร หรือแตะเลือกตัวละครแล้วแตะแถว Tier (SSS – F) บันทึกแยกตามบัญชี</p>
+          </div>
+          <div class="tier-mode-switch">
+            <button type="button" class="tier-mode-btn active" data-tier-view="mine">🛠️ Tier List ของฉัน</button>
+            <button type="button" class="tier-mode-btn" data-tier-view="public">🌍 Tier List สาธารณะ</button>
+          </div>
+        </div>
+
+        <!-- My Tier List View -->
+        <div id="tierViewMine">
+          <div class="tier-toolbar">
+            <input type="text" id="tierTitleInput" class="tier-title-input" placeholder="ตั้งชื่อ Tier List ของคุณ (เช่น เมต้า PvP Global)" maxlength="60" />
+            <label class="toggle-switch" title="เปิดเพื่อให้ทุกคนเห็น Tier List ของคุณพร้อม Username">
+              <input type="checkbox" id="tierPublicToggle" />
+              <span class="toggle-slider"></span>
+              <span class="toggle-label" id="tierPublicLabel">🔒 ส่วนตัว</span>
+            </label>
+            <button type="button" id="btnResetTierList" class="btn btn-ghost btn-sm">↺ รีเซ็ต</button>
+          </div>
+
+          <div id="tierBoard" class="tier-board"></div>
+
+          <div class="tier-pool-box">
+            <div class="tier-pool-header">
+              <div>
+                <h3>📦 ตัวละครที่ยังไม่ได้จัดอันดับ</h3>
+                <span class="muted" id="tierSelectHint">ลากไปวางในแถวด้านบน หรือแตะที่รูปเพื่อเลือกแล้วแตะแถว Tier</span>
+              </div>
+              <select id="tierPoolFilter">
+                <option value="ALL">ทั้งหมด (UR+ & UR)</option>
+                <option value="UR+">เฉพาะ UR+</option>
+                <option value="UR">เฉพาะ UR</option>
+                <option value="Hero">ฝั่งฮีโร่</option>
+                <option value="Monster">ฝั่งปีศาจ</option>
+              </select>
+            </div>
+            <div id="tierPool" class="tier-pool" data-tier="POOL"></div>
+          </div>
+        </div>
+
+        <!-- Public Community Tier Lists View -->
+        <div id="tierViewPublic" class="hidden">
+          <div class="tier-public-bar">
+            <span class="muted">รวม Tier List ที่ผู้เล่นเปิดเผยแพร่สู่สาธารณะ</span>
+            <button type="button" id="btnRefreshPublicTiers" class="btn btn-ghost btn-sm">🔄 รีเฟรช</button>
+          </div>
+          <div id="publicTierListsContainer" class="public-tier-list-wrap"></div>
+        </div>
       </div>
     </section>
   </main>

@@ -8,7 +8,10 @@ let authMode = 'login'; // 'login' | 'register'
 
 const LOCAL_STORAGE_KEY = 'opm_plan_backup_v3';
 const WEAPON_PITY = 70;
+const TIER_KEYS = ['SSS', 'S', 'A', 'B', 'C', 'D', 'F'];
 const CFG = window.OPM_CONFIG || {};
+let selectedTierCharId = null;
+let draggedTierCharId = null;
 
 const THAI_MONTHS = [
   'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
@@ -130,6 +133,31 @@ function getBannerMilestoneRewards(ticketsSpent) {
   return { bonusStones, bonusOrbs };
 }
 
+function createEmptyTierList() {
+  const tiers = {};
+  TIER_KEYS.forEach(k => { tiers[k] = []; });
+  return {
+    isPublic: false,
+    title: 'Tier List ของฉัน',
+    tiers
+  };
+}
+
+function ensureTierListState(plan) {
+  if (!plan) return;
+  if (!plan.tierList || typeof plan.tierList !== 'object') {
+    plan.tierList = createEmptyTierList();
+  }
+  if (typeof plan.tierList.isPublic !== 'boolean') plan.tierList.isPublic = false;
+  if (typeof plan.tierList.title !== 'string') plan.tierList.title = 'Tier List ของฉัน';
+  if (!plan.tierList.tiers || typeof plan.tierList.tiers !== 'object') {
+    plan.tierList.tiers = {};
+  }
+  TIER_KEYS.forEach(k => {
+    if (!Array.isArray(plan.tierList.tiers[k])) plan.tierList.tiers[k] = [];
+  });
+}
+
 // Keep characters synced with template, merge new banners, and auto-remove expired banners
 function mergeWithTemplate(userPlan, template) {
   if (!template) return userPlan;
@@ -138,6 +166,7 @@ function mergeWithTemplate(userPlan, template) {
   if (typeof merged.inventory.weaponTickets !== 'number') {
     merged.inventory.weaponTickets = 0;
   }
+  ensureTierListState(merged);
   merged.characters = JSON.parse(JSON.stringify(template.characters || []));
   merged.banners = (merged.banners || []).filter(b => !isBannerExpired(b));
 
@@ -160,6 +189,7 @@ function buildFreshUserPlan(template) {
     redStoneSelectorBoxes: 0,
     orbs: []
   };
+  copy.tierList = createEmptyTierList();
   copy.banners = (copy.banners || [])
     .filter(b => !isBannerExpired(b))
     .map(b => ({ ...b, decision: 'skip', pullWeapon: false }));
@@ -220,6 +250,30 @@ async function saveToCloudNow() {
     }, { onConflict: 'user_id' });
 
   if (error) throw error;
+
+  // ซิงค์ Tier List ไปยังตาราง public_tier_lists ด้วย (ถ้าสร้างตารางแล้ว)
+  await syncPublicTierListNow(true);
+}
+
+async function syncPublicTierListNow(silent = false) {
+  if (!supabaseClient || !currentUser || !state) return;
+  ensureTierListState(state);
+  const { error } = await supabaseClient
+    .from('public_tier_lists')
+    .upsert({
+      user_id: currentUser.id,
+      username: getDisplayUsername(currentUser),
+      title: (state.tierList.title || 'Tier List ของฉัน').trim() || 'Tier List ของฉัน',
+      tiers: state.tierList.tiers,
+      is_public: Boolean(state.tierList.isPublic)
+    }, { onConflict: 'user_id' });
+
+  if (error) {
+    if (!silent) {
+      throw error;
+    }
+    console.warn('Public tier list sync skipped:', error.message);
+  }
 }
 
 function getDisplayUsername(user) {
@@ -451,11 +505,13 @@ function getCharById(id) {
 }
 
 function renderAll() {
+  ensureTierListState(state);
   renderInventory();
   renderOrbs();
   populateOrbCharSelect();
   renderPlanner();
   renderCharacters();
+  renderTierList();
   populateBannerCharSelect();
   document.getElementById('settingIncome').value = state.meta.ticketsPerHalfMonth ?? 36;
   document.getElementById('settingWeaponIncome').value = state.meta.weaponTicketsPerMonth ?? 16;
@@ -516,7 +572,7 @@ function renderOrbs() {
 function renderPlanner() {
   const inv = state.inventory;
   const defaultIncome = Number(state.meta.ticketsPerHalfMonth ?? 36);
-  const defaultWeaponIncome = Math.round(Number(state.meta.weaponTicketsPerMonth ?? 16) / 2);
+  const weaponPerMonth = Number(state.meta.weaponTicketsPerMonth ?? 16);
   const defaultPity = Number(state.meta.pityTickets ?? 180);
 
   pruneExpiredBanners(state);
@@ -556,7 +612,7 @@ function renderPlanner() {
     const pullWeapon = Boolean(b.pullWeapon);
     const arrived = isBannerArrived(b);
     const income = arrived ? 0 : Number(b.ticketIncome ?? defaultIncome);
-    const weaponIncome = arrived ? 0 : defaultWeaponIncome;
+    const weaponIncome = (!arrived && b.half === 'early') ? weaponPerMonth : 0;
     const beforePull = runningTickets + income;
     const expectedTickets = activePull
       ? Number(b.plannedTickets > 0 ? b.plannedTickets : getDefaultTicketsForDecision(decision, defaultPity))
@@ -610,7 +666,7 @@ function renderPlanner() {
       <tr class="${rowClass}">
         <td class="cell-period" data-label="ช่วงเวลา" style="white-space:nowrap;">
           <strong>${escapeHtml(b.monthLabel || formatMonthTh(b.month))}</strong>
-          <div class="proj-sub">${b.half === 'early' ? 'ต้นเดือน' : 'กลางเดือน'} • ${arrived ? '<span style="color:#facc15;">กำลังเปิด (+0)</span>' : `+${income} / +${weaponIncome}`}</div>
+          <div class="proj-sub">${b.half === 'early' ? 'ต้นเดือน' : 'กลางเดือน'} • ${arrived ? '<span style="color:#facc15;">กำลังเปิด (+0)</span>' : `+${income}${weaponIncome > 0 ? ` / +${weaponIncome}` : ''}`}</div>
         </td>
         <td class="cell-char" data-label="ตัวละคร">
           <div class="banner-char-row">
@@ -799,6 +855,230 @@ function renderCharacters() {
   grid.innerHTML = filtered.map(c => buildCharCardHtml(c)).join('');
 }
 
+// =========================================================
+// Tier List (TierMaker Style + Public Community Sharing)
+// =========================================================
+function buildTierItemHtml(c, interactive = true) {
+  const isSelected = interactive && selectedTierCharId === c.id;
+  const factionClass = c.faction === 'Hero' ? 'item-hero' : 'item-monster';
+  const shortName = c.rarity === 'UR+' ? `${c.nameTh} (UR+)` : `${c.nameTh} (UR)`;
+  if (interactive) {
+    return `
+      <div class="tier-item ${factionClass} ${isSelected ? 'selected' : ''}"
+           draggable="true"
+           data-char-id="${escapeAttr(c.id)}"
+           title="${escapeAttr(shortName)} — ลากวาง หรือแตะเพื่อย้าย"
+           ondragstart="handleTierDragStart(event, '${escapeAttr(c.id)}')"
+           ondragend="handleTierDragEnd()"
+           onclick="handleTierItemClick(event, '${escapeAttr(c.id)}')">
+        <img src="${escapeAttr(c.avatar || '')}" alt="${escapeAttr(c.nameTh)}" loading="lazy" />
+        <span class="tier-item-badge">${escapeHtml(c.nameTh)}</span>
+      </div>
+    `;
+  }
+  return `
+    <div class="tier-item ${factionClass}"
+         title="${escapeAttr(shortName)} — แตะเพื่อดูสกิล"
+         onclick="showCharPopup('${escapeAttr(c.id)}', this)">
+      <img src="${escapeAttr(c.avatar || '')}" alt="${escapeAttr(c.nameTh)}" loading="lazy" />
+      <span class="tier-item-badge">${escapeHtml(c.nameTh)}</span>
+    </div>
+  `;
+}
+
+function renderTierList() {
+  if (!state) return;
+  ensureTierListState(state);
+  const tl = state.tierList;
+
+  const titleEl = document.getElementById('tierTitleInput');
+  const toggleEl = document.getElementById('tierPublicToggle');
+  const labelEl = document.getElementById('tierPublicLabel');
+  if (titleEl && document.activeElement !== titleEl) {
+    titleEl.value = tl.title || 'Tier List ของฉัน';
+  }
+  if (toggleEl) {
+    toggleEl.checked = Boolean(tl.isPublic);
+  }
+  if (labelEl) {
+    labelEl.textContent = tl.isPublic ? '🌍 เผยแพร่สาธารณะ' : '🔒 ส่วนตัว';
+  }
+
+  const placedIds = new Set();
+  TIER_KEYS.forEach(k => (tl.tiers[k] || []).forEach(id => placedIds.add(id)));
+
+  const board = document.getElementById('tierBoard');
+  if (board) {
+    board.innerHTML = TIER_KEYS.map(tierKey => {
+      const itemsHtml = (tl.tiers[tierKey] || [])
+        .map(id => getCharById(id))
+        .filter(Boolean)
+        .map(c => buildTierItemHtml(c, true))
+        .join('');
+      return `
+        <div class="tier-row"
+             data-tier="${tierKey}"
+             ondragover="handleTierDragOver(event)"
+             ondragleave="handleTierDragLeave(event)"
+             ondrop="handleTierDrop(event, '${tierKey}')"
+             onclick="handleTierRowClick('${tierKey}')">
+          <div class="tier-label tier-${tierKey}">${tierKey}</div>
+          <div class="tier-dropzone">${itemsHtml}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const poolFilter = (document.getElementById('tierPoolFilter') || {}).value || 'ALL';
+  const unranked = (state.characters || []).filter(c => {
+    if (placedIds.has(c.id)) return false;
+    if (poolFilter === 'UR+' && c.rarity !== 'UR+') return false;
+    if (poolFilter === 'UR' && c.rarity !== 'UR') return false;
+    if (poolFilter === 'Hero' && c.faction !== 'Hero') return false;
+    if (poolFilter === 'Monster' && c.faction !== 'Monster') return false;
+    return true;
+  });
+
+  const pool = document.getElementById('tierPool');
+  if (pool) {
+    pool.innerHTML = unranked.length > 0
+      ? unranked.map(c => buildTierItemHtml(c, true)).join('')
+      : `<span class="muted" style="padding:12px;">จัดอันดับตัวละครในหมวดนี้ครบทั้งหมดแล้ว 🎉</span>`;
+  }
+
+  const hintEl = document.getElementById('tierSelectHint');
+  if (hintEl) {
+    if (selectedTierCharId) {
+      const selCh = getCharById(selectedTierCharId);
+      hintEl.innerHTML = `เลือกอยู่: <b style="color:#facc15;">${escapeHtml(selCh ? selCh.nameTh : '')}</b> → แตะแถว SSS – F หรือกล่องนี้เพื่อย้าย`;
+    } else {
+      hintEl.textContent = 'ลากไปวางในแถวด้านบน หรือแตะที่รูปเพื่อเลือกแล้วแตะแถว Tier';
+    }
+  }
+}
+
+function moveCharToTier(charId, targetTier) {
+  if (!state || !charId) return;
+  ensureTierListState(state);
+  TIER_KEYS.forEach(k => {
+    state.tierList.tiers[k] = state.tierList.tiers[k].filter(id => id !== charId);
+  });
+  if (targetTier !== 'POOL' && TIER_KEYS.includes(targetTier)) {
+    state.tierList.tiers[targetTier].push(charId);
+  }
+  selectedTierCharId = null;
+  renderTierList();
+  scheduleSave();
+}
+
+window.handleTierDragStart = (e, charId) => {
+  draggedTierCharId = charId;
+  if (e.dataTransfer) {
+    e.dataTransfer.setData('text/plain', charId);
+    e.dataTransfer.effectAllowed = 'move';
+  }
+};
+
+window.handleTierDragEnd = () => {
+  draggedTierCharId = null;
+  document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+};
+
+window.handleTierDragOver = (e) => {
+  e.preventDefault();
+  if (e.currentTarget) e.currentTarget.classList.add('drag-over');
+};
+
+window.handleTierDragLeave = (e) => {
+  if (e.currentTarget) e.currentTarget.classList.remove('drag-over');
+};
+
+window.handleTierDrop = (e, targetTier) => {
+  e.preventDefault();
+  if (e.currentTarget) e.currentTarget.classList.remove('drag-over');
+  const charId = draggedTierCharId || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
+  if (charId) {
+    moveCharToTier(charId, targetTier);
+  }
+};
+
+window.handleTierItemClick = (e, charId) => {
+  e.stopPropagation();
+  selectedTierCharId = (selectedTierCharId === charId) ? null : charId;
+  renderTierList();
+};
+
+window.handleTierRowClick = (targetTier) => {
+  if (!selectedTierCharId) return;
+  moveCharToTier(selectedTierCharId, targetTier);
+};
+
+async function loadPublicTierLists() {
+  const container = document.getElementById('publicTierListsContainer');
+  if (!container) return;
+
+  if (!supabaseClient) {
+    container.innerHTML = `<p class="muted">ยังไม่ได้เชื่อมต่อระบบคลาวด์ Supabase</p>`;
+    return;
+  }
+
+  container.innerHTML = `<p class="muted">กำลังโหลด Tier List สาธารณะ...</p>`;
+  try {
+    const { data, error } = await supabaseClient
+      .from('public_tier_lists')
+      .select('user_id, username, title, tiers, updated_at')
+      .eq('is_public', true)
+      .order('updated_at', { ascending: false });
+
+    if (error) {
+      container.innerHTML = `<p class="muted">⚠️ ยังไม่ได้สร้างตาราง <code>public_tier_lists</code> ใน Supabase (กรุณารันสคริปต์ใน <code>supabase/schema.sql</code>)</p>`;
+      return;
+    }
+
+    if (!data || data.length === 0) {
+      container.innerHTML = `<p class="muted">ยังไม่มีผู้เล่นเปิดเผยแพร่ Tier List สาธารณะในตอนนี้ — ลองจัดของคุณแล้วเปิดสวิตช์เผยแพร่ได้เลย!</p>`;
+      return;
+    }
+
+    container.innerHTML = data.map(row => {
+      const tiersObj = row.tiers || {};
+      const dateStr = row.updated_at ? String(row.updated_at).slice(0, 10) : '';
+      const rowsHtml = TIER_KEYS.map(k => {
+        const ids = Array.isArray(tiersObj[k]) ? tiersObj[k] : [];
+        if (ids.length === 0) return '';
+        const items = ids
+          .map(id => getCharById(id))
+          .filter(Boolean)
+          .map(c => buildTierItemHtml(c, false))
+          .join('');
+        return `
+          <div class="tier-row">
+            <div class="tier-label tier-${k}">${k}</div>
+            <div class="tier-dropzone">${items}</div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="public-tier-card">
+          <div class="public-tier-head">
+            <div>
+              <div class="public-tier-title">${escapeHtml(row.title || 'Tier List')}</div>
+              <div class="proj-sub">อัปเดตเมื่อ ${escapeHtml(dateStr)}</div>
+            </div>
+            <span class="user-pill">👤 ${escapeHtml(row.username || 'Unknown')}</span>
+          </div>
+          <div class="tier-board">
+            ${rowsHtml || `<div style="padding:12px;" class="muted">ยังไม่ได้จัดวางตัวละคร</div>`}
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (err) {
+    container.innerHTML = `<p class="muted">โหลดข้อมูลไม่สำเร็จ: ${escapeHtml(err.message || '')}</p>`;
+  }
+}
+
 function populateBannerCharSelect() {
   const sel = document.getElementById('banCharId');
   sel.innerHTML = state.characters.map(c =>
@@ -861,7 +1141,7 @@ document.addEventListener('DOMContentLoaded', () => {
     hoverPopup.addEventListener('mouseleave', () => scheduleHideCharPopup());
   }
   document.addEventListener('click', (e) => {
-    if (hoverPopup && !hoverPopup.classList.contains('hidden') && !e.target.closest('.banner-avatar') && !e.target.closest('#charHoverPopup')) {
+    if (hoverPopup && !hoverPopup.classList.contains('hidden') && !e.target.closest('.banner-avatar') && !e.target.closest('.public-tier-card .tier-item') && !e.target.closest('#charHoverPopup')) {
       hoverPopup.classList.add('hidden');
     }
   });
@@ -1032,6 +1312,70 @@ document.addEventListener('DOMContentLoaded', () => {
   // Character search & filter
   document.getElementById('charSearch').addEventListener('input', renderCharacters);
   document.getElementById('charFilterFaction').addEventListener('change', renderCharacters);
+
+  // Tier List events
+  document.querySelectorAll('.tier-mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tier-mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const isPublicView = btn.dataset.tierView === 'public';
+      document.getElementById('tierViewMine').classList.toggle('hidden', isPublicView);
+      document.getElementById('tierViewPublic').classList.toggle('hidden', !isPublicView);
+      if (isPublicView) loadPublicTierLists();
+    });
+  });
+
+  const tierPoolEl = document.getElementById('tierPool');
+  if (tierPoolEl) {
+    tierPoolEl.addEventListener('dragover', (e) => handleTierDragOver(e));
+    tierPoolEl.addEventListener('dragleave', (e) => handleTierDragLeave(e));
+    tierPoolEl.addEventListener('drop', (e) => handleTierDrop(e, 'POOL'));
+    tierPoolEl.addEventListener('click', () => handleTierRowClick('POOL'));
+  }
+
+  document.getElementById('tierPoolFilter').addEventListener('change', renderTierList);
+
+  document.getElementById('tierTitleInput').addEventListener('input', (e) => {
+    if (!state) return;
+    ensureTierListState(state);
+    state.tierList.title = e.target.value;
+    scheduleSave();
+  });
+
+  document.getElementById('tierPublicToggle').addEventListener('change', async (e) => {
+    if (!state) return;
+    ensureTierListState(state);
+    const wantPublic = e.target.checked;
+    if (wantPublic && !currentUser) {
+      e.target.checked = false;
+      openAuthModal();
+      showToast('กรุณาเข้าสู่ระบบก่อนเปิดเผยแพร่ Tier List สู่สาธารณะ');
+      return;
+    }
+    state.tierList.isPublic = wantPublic;
+    document.getElementById('tierPublicLabel').textContent = wantPublic ? '🌍 เผยแพร่สาธารณะ' : '🔒 ส่วนตัว';
+    scheduleSave();
+    if (supabaseClient && currentUser) {
+      try {
+        await syncPublicTierListNow(false);
+        showToast(wantPublic ? 'เปิดเผยแพร่ Tier List สู่สาธารณะแล้ว!' : 'เปลี่ยนเป็นส่วนตัวแล้ว');
+      } catch (err) {
+        showToast('บันทึกสถานะสาธารณะไม่สำเร็จ (กรุณาตรวจสอบตาราง public_tier_lists ใน Supabase)');
+      }
+    }
+  });
+
+  document.getElementById('btnResetTierList').addEventListener('click', () => {
+    if (!state || !confirm('ต้องการรีเซ็ตการจัด Tier List ทั้งหมดกลับไปที่คลังใช่ไหม?')) return;
+    ensureTierListState(state);
+    TIER_KEYS.forEach(k => { state.tierList.tiers[k] = []; });
+    selectedTierCharId = null;
+    renderTierList();
+    scheduleSave();
+    showToast('รีเซ็ต Tier List เรียบร้อย');
+  });
+
+  document.getElementById('btnRefreshPublicTiers').addEventListener('click', loadPublicTierLists);
 
   loadInitialData();
 });
