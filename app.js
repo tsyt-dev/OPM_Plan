@@ -122,12 +122,12 @@ function getAwakenCost(dec) {
   return { stones: 0, orbs: 0 };
 }
 
-// การันตีต่อรอบ 300 ครั้ง: หินปลุกตื่น +1 ที่ 50 และ 120 | ลูกแก้วปลุกตื่น +1 ที่ 180 และ 300
+// การันตีต่อรอบ 300 ครั้ง: หินปลุกตื่น +1 ที่ 50, 120, 180 และ 240 | ลูกแก้วปลุกตื่น +1 ที่ 180 และ 300
 function getBannerMilestoneRewards(ticketsSpent) {
   const spent = Math.max(0, Number(ticketsSpent) || 0);
   const fullCycles = Math.floor(spent / 300);
   const rem = spent % 300;
-  const bonusStones = fullCycles * 2 + (rem >= 50 ? 1 : 0) + (rem >= 120 ? 1 : 0);
+  const bonusStones = fullCycles * 4 + (rem >= 50 ? 1 : 0) + (rem >= 120 ? 1 : 0) + (rem >= 180 ? 1 : 0) + (rem >= 240 ? 1 : 0);
   const bonusOrbs = fullCycles * 2 + (rem >= 180 ? 1 : 0);
   return { bonusStones, bonusOrbs };
 }
