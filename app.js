@@ -469,16 +469,6 @@ function renderInventory() {
   document.getElementById('invHeroStones').value = inv.heroRedStones ?? 0;
   document.getElementById('invMonsterStones').value = inv.monsterRedStones ?? 0;
   document.getElementById('invSelectorBoxes').value = inv.redStoneSelectorBoxes ?? 0;
-
-  const totalStones = inv.heroRedStones + inv.monsterRedStones + inv.redStoneSelectorBoxes;
-  const maxHero = Math.floor((inv.heroRedStones + inv.redStoneSelectorBoxes) / 4);
-  const maxMonster = Math.floor((inv.monsterRedStones + inv.redStoneSelectorBoxes) / 4);
-
-  document.getElementById('stoneSummary').innerHTML = `
-    <span class="pill">รวมหินแดงทั้งหมด: <b>${totalStones}</b> เม็ด</span>
-    <span class="pill" style="color:#7dd3fc">ปลุกฮีโร่ได้สูงสุด: <b>${maxHero}</b> ตัว (ใช้ 4 เม็ด/ตัว)</span>
-    <span class="pill" style="color:#d8b4fe">ปลุกปีศาจได้สูงสุด: <b>${maxMonster}</b> ตัว (ใช้ 4 เม็ด/ตัว)</span>
-  `;
 }
 
 function populateOrbCharSelect() {
@@ -618,11 +608,11 @@ function renderPlanner() {
 
     return `
       <tr class="${rowClass}">
-        <td style="white-space:nowrap;">
+        <td class="cell-period" data-label="ช่วงเวลา" style="white-space:nowrap;">
           <strong>${escapeHtml(b.monthLabel || formatMonthTh(b.month))}</strong>
           <div class="proj-sub">${b.half === 'early' ? 'ต้นเดือน' : 'กลางเดือน'} • ${arrived ? '<span style="color:#facc15;">กำลังเปิด (+0)</span>' : `+${income} / +${weaponIncome}`}</div>
         </td>
-        <td>
+        <td class="cell-char" data-label="ตัวละคร">
           <div class="banner-char-row">
             ${bannerAvatarHtml}
             <div style="flex:1; min-width:0;">
@@ -636,7 +626,7 @@ function renderPlanner() {
             </div>
           </div>
         </td>
-        <td>
+        <td class="cell-decision" data-label="การตัดสินใจ">
           <div class="decision-group">
             <button class="dec-btn ${decision === 'skip' ? 'active-skip' : ''}" onclick="setDecision(${idx}, 'skip')">ข้าม</button>
             <button class="dec-btn ${decision === 'pass1' ? 'active-pass1' : ''}" onclick="setDecision(${idx}, 'pass1')">พาส 1</button>
@@ -645,11 +635,11 @@ function renderPlanner() {
           </div>
           ${activePull ? `<div class="proj-sub" style="margin-top:4px;">ใช้หิน ${awakenCost.stones} / ลูกแก้ว ${awakenCost.orbs} • <span style="color:#86efac;">การันตี +${milestones.bonusStones} หิน, +${milestones.bonusOrbs} ลูกแก้ว</span></div>` : ''}
         </td>
-        <td>
+        <td class="cell-expected" data-label="ตั๋วคาดการณ์">
           <input type="number" class="ticket-input" min="0" value="${activePull ? expectedTickets : 0}" ${!activePull ? 'disabled' : ''} onchange="updatePlannedTickets(${idx}, this.value)" title="จำนวนตั๋วดำที่คาดว่าจะใช้ (แก้ไขได้)" />
           ${canSpendWeapon ? `<div class="proj-sub" style="margin-top:3px; color:#fb923c;">🗡️ อาวุธ: ${WEAPON_PITY}</div>` : ''}
         </td>
-        <td style="white-space:nowrap;">
+        <td class="cell-remain" data-label="ตั๋วคงเหลือ" style="white-space:nowrap;">
           <div class="proj-flow" style="color:${isDeficit ? '#fca5a5' : (activePull ? '#facc15' : '#86efac')}">
             ${beforePull} → ${afterPull} ใบ
           </div>
@@ -670,9 +660,6 @@ function renderPlanner() {
   const effectiveMonsterStones = inv.monsterRedStones + bonusMonsterStones;
   const heroShortfall = Math.max(0, needHeroStones - effectiveHeroStones);
   const monsterShortfall = Math.max(0, needMonsterStones - effectiveMonsterStones);
-  const totalOrbsHave = (state.inventory.orbs || []).reduce((sum, o) => sum + (o.count || 1), 0);
-  const effectiveOrbs = totalOrbsHave + totalBonusOrbs;
-  const orbShortfall = Math.max(0, totalOrbsNeeded - effectiveOrbs);
   const boxesNeeded = heroShortfall + monsterShortfall;
   const stonesOk = boxesNeeded <= inv.redStoneSelectorBoxes;
 
@@ -682,16 +669,8 @@ function renderPlanner() {
       <div class="sum-val gold">${totalPulls} ตัว (ใช้ ${totalSpent} ตั๋วดำ)</div>
     </div>
     <div class="sum-box">
-      <div class="sum-title">ตั๋วดำคงเหลือสิ้นสุดแผน</div>
-      <div class="sum-val ${hasDeficit ? 'warn' : 'ok'}">${runningTickets} ใบ ${hasDeficit ? '(มีรอบตั๋วไม่พอ!)' : '(แผนผ่านฉลุย)'}</div>
-    </div>
-    <div class="sum-box">
       <div class="sum-title">🗡️ อาวุธเฉพาะ / ตั๋วอาวุธคงเหลือ</div>
       <div class="sum-val ${hasWeaponDeficit ? 'warn' : (totalWeaponPulls > 0 ? 'gold' : 'ok')}">${totalWeaponPulls} ชิ้น (${totalWeaponSpent} ใบ) • เหลือ ${runningWeaponTickets}</div>
-    </div>
-    <div class="sum-box">
-      <div class="sum-title">🔮 ลูกแก้วที่ต้องใช้ / มี+การันตี</div>
-      <div class="sum-val ${orbShortfall > 0 ? 'warn' : (totalOrbsNeeded > 0 ? 'ok' : 'ok')}">${totalOrbsNeeded} / ${effectiveOrbs} ลูก ${totalBonusOrbs > 0 ? `(+${totalBonusOrbs} การันตี)` : ''} ${orbShortfall > 0 ? '⚠️ ขาด ' + orbShortfall : (totalOrbsNeeded > 0 ? '✓ พอ' : '')}</div>
     </div>
     <div class="sum-box">
       <div class="sum-title">หินแดงฮีโร่ (ใช้ / มี+การันตี)</div>
@@ -759,6 +738,16 @@ window.showCharPopup = (charId, anchorEl) => {
   popup.innerHTML = buildCharCardHtml(ch);
   popup.classList.remove('hidden');
 
+  if (window.innerWidth <= 640) {
+    popup.style.left = '12px';
+    popup.style.right = '12px';
+    popup.style.top = '50%';
+    popup.style.transform = 'translateY(-50%)';
+    return;
+  }
+
+  popup.style.right = 'auto';
+  popup.style.transform = 'none';
   const rect = anchorEl.getBoundingClientRect();
   const popRect = popup.getBoundingClientRect();
   const pad = 12;
