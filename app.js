@@ -88,27 +88,26 @@ function pruneExpiredBanners(plan) {
 
 function normalizeDecision(dec) {
   if (dec === 'pull') return 'pass1';
-  if (dec === 'pass1' || dec === 'pass2' || dec === 'pass3') return dec;
+  if (dec === 'pass3') return 'pass2';
+  if (dec === 'pass1' || dec === 'pass2') return dec;
   return 'skip';
 }
 
 function isPullDecision(dec) {
   const d = normalizeDecision(dec);
-  return d === 'pass1' || d === 'pass2' || d === 'pass3';
+  return d === 'pass1' || d === 'pass2';
 }
 
 function getDecisionLabel(dec) {
   const labels = {
     pass1: 'พาส 1',
-    pass2: 'พาส 2',
-    pass3: 'พาส 3'
+    pass2: 'พาส 2'
   };
   return labels[normalizeDecision(dec)] || '';
 }
 
 function getDefaultTicketsForDecision(dec, pity) {
   const d = normalizeDecision(dec);
-  if (d === 'pass3') return 600;
   if (d === 'pass2') return 300;
   if (d === 'pass1') return Number(pity) || 180;
   return 0;
@@ -116,7 +115,6 @@ function getDefaultTicketsForDecision(dec, pity) {
 
 function getAwakenCost(dec) {
   const d = normalizeDecision(dec);
-  if (d === 'pass3') return { stones: 9, orbs: 5 };
   if (d === 'pass2') return { stones: 7, orbs: 3 };
   if (d === 'pass1') return { stones: 4, orbs: 1 };
   return { stones: 0, orbs: 0 };
@@ -643,7 +641,6 @@ function renderPlanner() {
             <button class="dec-btn ${decision === 'skip' ? 'active-skip' : ''}" onclick="setDecision(${idx}, 'skip')">ข้าม</button>
             <button class="dec-btn ${decision === 'pass1' ? 'active-pass1' : ''}" onclick="setDecision(${idx}, 'pass1')">พาส 1</button>
             <button class="dec-btn ${decision === 'pass2' ? 'active-pass2' : ''}" onclick="setDecision(${idx}, 'pass2')">พาส 2</button>
-            <button class="dec-btn ${decision === 'pass3' ? 'active-pass3' : ''}" onclick="setDecision(${idx}, 'pass3')">พาส 3</button>
             <button class="dec-btn ${pullWeapon ? 'active-weapon' : ''}" onclick="toggleWeapon(${idx})">🗡️ กดอาวุธ</button>
           </div>
           ${activePull ? `<div class="proj-sub" style="margin-top:4px;">ใช้หิน ${awakenCost.stones} / ลูกแก้ว ${awakenCost.orbs} • <span style="color:#86efac;">การันตี +${milestones.bonusStones} หิน, +${milestones.bonusOrbs} ลูกแก้ว</span></div>` : ''}
