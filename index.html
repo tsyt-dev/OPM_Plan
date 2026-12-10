@@ -142,6 +142,7 @@
               การันตี:
               <input type="number" id="settingPity" min="1" value="180" /> ใบ
             </label>
+            <button type="button" id="btnToggleHiddenBanners" class="btn btn-ghost btn-sm hidden">👁️ แสดงตู้ที่ซ่อน (0)</button>
             <button id="btnAddBannerToggle" class="btn btn-accent">+ เพิ่มตู้ / เดือนคาดเดา</button>
           </div>
         </div>
@@ -324,5 +325,12 @@
 
   <script src="config.js"></script>
   <script src="app.js"></script>
+  <script>
+    (function () {
+      if (location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
+      var es = new EventSource('/_lifecycle/events');
+      window.addEventListener('beforeunload', function () { try { es.close(); } catch (e) {} });
+    })();
+  </script>
 </body>
 </html>

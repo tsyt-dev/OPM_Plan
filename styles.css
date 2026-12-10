@@ -626,6 +626,25 @@ textarea {
   background: rgba(239, 68, 68, 0.1);
 }
 
+.banner-table tr.row-hidden-preview {
+  opacity: 0.5;
+}
+
+.period-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.hide-banner-cb {
+  margin-top: 3px;
+  width: 14px;
+  height: 14px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
 .badge {
   display: inline-block;
   font-size: 0.72rem;

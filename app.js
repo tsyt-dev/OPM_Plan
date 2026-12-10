@@ -12,6 +12,7 @@ const TIER_KEYS = ['SSS', 'S', 'A', 'B', 'C', 'D', 'F'];
 const CFG = window.OPM_CONFIG || {};
 let selectedTierCharId = null;
 let draggedTierCharId = null;
+let showHiddenBanners = false;
 
 const THAI_MONTHS = [
   'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
@@ -89,38 +90,83 @@ function pruneExpiredBanners(plan) {
   return plan.banners.length !== before;
 }
 
+const TOTAL_AWAKEN = {
+  0: { stones: 0, orbs: 0 },
+  1: { stones: 4, orbs: 1 },
+  2: { stones: 7, orbs: 3 },
+  3: { stones: 9, orbs: 5 }
+};
+
 function normalizeDecision(dec) {
   if (dec === 'pull') return 'pass1';
-  if (dec === 'pass3') return 'pass2';
-  if (dec === 'pass1' || dec === 'pass2') return dec;
+  if (dec === 'pass1' || dec === 'pass2' || dec === 'pass3') return dec;
   return 'skip';
 }
 
-function isPullDecision(dec) {
+function decisionToLevel(dec) {
   const d = normalizeDecision(dec);
-  return d === 'pass1' || d === 'pass2';
+  if (d === 'pass3') return 3;
+  if (d === 'pass2') return 2;
+  if (d === 'pass1') return 1;
+  return 0;
+}
+
+function isPullDecision(dec) {
+  return decisionToLevel(dec) > 0;
 }
 
 function getDecisionLabel(dec) {
   const labels = {
     pass1: 'พาส 1',
-    pass2: 'พาส 2'
+    pass2: 'พาส 2',
+    pass3: 'พาส 3'
   };
   return labels[normalizeDecision(dec)] || '';
 }
 
-function getDefaultTicketsForDecision(dec, pity) {
-  const d = normalizeDecision(dec);
-  if (d === 'pass2') return 300;
-  if (d === 'pass1') return Number(pity) || 180;
-  return 0;
+function getIncrementalAwakenCost(baseLevel, targetDecision) {
+  const target = decisionToLevel(targetDecision);
+  const base = Math.max(0, Math.min(3, Number(baseLevel) || 0));
+  if (target <= base) return { stones: 0, orbs: 0 };
+  return {
+    stones: TOTAL_AWAKEN[target].stones - TOTAL_AWAKEN[base].stones,
+    orbs: TOTAL_AWAKEN[target].orbs - TOTAL_AWAKEN[base].orbs
+  };
 }
 
-function getAwakenCost(dec) {
-  const d = normalizeDecision(dec);
-  if (d === 'pass2') return { stones: 7, orbs: 3 };
-  if (d === 'pass1') return { stones: 4, orbs: 1 };
-  return { stones: 0, orbs: 0 };
+function getDefaultTicketsForUpgrade(baseLevel, targetDecision, pity) {
+  const cost = getIncrementalAwakenCost(baseLevel, targetDecision);
+  if (cost.orbs <= 0) return 0;
+  if (cost.orbs === 1) return Number(pity) || 180;
+  if (cost.orbs >= 4) return 600;
+  return 300;
+}
+
+function getAllowedDecisionsForBanner(banner, baseLevel) {
+  if (banner.bannerType === 'rerun') {
+    if (baseLevel >= 2) return ['skip', 'pass3'];
+    if (baseLevel >= 1) return ['skip', 'pass2', 'pass3'];
+  }
+  return ['skip', 'pass1', 'pass2'];
+}
+
+function getBaseLevelBeforeIndex(idx) {
+  if (!state || !state.banners || !state.banners[idx]) return 0;
+  const charId = state.banners[idx].characterId;
+  let level = 0;
+
+  // 1) มีลูกแก้วตัวละครนี้อยู่แล้ว -> นับเริ่มต้นที่ พาส 1
+  const ownedOrb = (state.inventory.orbs || []).find(o => o.characterId === charId && (o.count || 0) > 0);
+  if (ownedOrb) level = Math.max(level, 1);
+
+  // 2) เช็กตู้ก่อนหน้าของตัวละครเดียวกันที่วางแผนกดไว้
+  for (let i = 0; i < idx; i++) {
+    const prev = state.banners[i];
+    if (prev.characterId !== charId) continue;
+    const prevLv = decisionToLevel(prev.decision);
+    if (prevLv > level) level = prevLv;
+  }
+  return level;
 }
 
 // การันตีต่อรอบ 300 ครั้ง: หินปลุกตื่น +1 ที่ 50, 120, 180 และ 240 | ลูกแก้วปลุกตื่น +1 ที่ 180 และ 300
@@ -597,6 +643,14 @@ function renderPlanner() {
   let hasDeficit = false;
   let hasWeaponDeficit = false;
 
+  let hiddenCount = 0;
+  const charProgress = {};
+  (state.inventory.orbs || []).forEach(o => {
+    if (o.characterId && (o.count || 0) > 0) {
+      charProgress[o.characterId] = Math.max(charProgress[o.characterId] || 0, 1);
+    }
+  });
+
   const rowsHtml = state.banners.map((b, idx) => {
     const ch = getCharById(b.characterId) || {
       name: b.characterId,
@@ -607,7 +661,18 @@ function renderPlanner() {
       isCore: false
     };
 
-    const decision = normalizeDecision(b.decision);
+    const isHidden = Boolean(b.hidden);
+    if (isHidden) hiddenCount++;
+
+    const baseLevel = b.bannerType === 'rerun' ? (charProgress[b.characterId] || 0) : 0;
+    const allowedDecisions = getAllowedDecisionsForBanner(b, baseLevel);
+    let decision = normalizeDecision(b.decision);
+    if (!allowedDecisions.includes(decision)) {
+      decision = 'skip';
+      b.decision = 'skip';
+      b.plannedTickets = 0;
+    }
+
     const activePull = isPullDecision(decision);
     const pullWeapon = Boolean(b.pullWeapon);
     const arrived = isBannerArrived(b);
@@ -615,8 +680,9 @@ function renderPlanner() {
     const weaponIncome = (!arrived && b.half === 'early') ? weaponPerMonth : 0;
     const startTickets = runningTickets;
     const beforePull = startTickets + income;
+    const defaultUpgradeTickets = getDefaultTicketsForUpgrade(baseLevel, decision, defaultPity);
     const expectedTickets = activePull
-      ? Number(b.plannedTickets > 0 ? b.plannedTickets : getDefaultTicketsForDecision(decision, defaultPity))
+      ? Number(b.plannedTickets > 0 ? b.plannedTickets : defaultUpgradeTickets)
       : 0;
     const spend = activePull ? expectedTickets : 0;
     const rawAfter = beforePull - spend;
@@ -624,12 +690,13 @@ function renderPlanner() {
     const afterPull = Math.max(0, rawAfter);
     const isDeficit = rawAfter < 0;
 
-    const awakenCost = getAwakenCost(decision);
+    const awakenCost = getIncrementalAwakenCost(baseLevel, decision);
     const milestones = activePull ? getBannerMilestoneRewards(spend) : { bonusStones: 0, bonusOrbs: 0 };
 
     const weaponStart = runningWeaponTickets;
     const weaponBefore = weaponStart + weaponIncome;
-    const canSpendWeapon = pullWeapon && activePull;
+    const canShowWeaponBtn = weaponBefore >= WEAPON_PITY;
+    const canSpendWeapon = pullWeapon && activePull && canShowWeaponBtn;
     const weaponSpend = canSpendWeapon ? WEAPON_PITY : 0;
     const rawWeaponAfter = weaponBefore - weaponSpend;
     const weaponDeficitAmount = rawWeaponAfter < 0 ? Math.abs(rawWeaponAfter) : 0;
@@ -647,6 +714,10 @@ function renderPlanner() {
       totalSpent += spend;
       totalOrbsNeeded += awakenCost.orbs;
       totalBonusOrbs += milestones.bonusOrbs;
+      const reachedLv = decisionToLevel(decision);
+      if (reachedLv > (charProgress[b.characterId] || 0)) {
+        charProgress[b.characterId] = reachedLv;
+      }
       if (ch.faction === 'Hero') {
         needHeroStones += awakenCost.stones;
         bonusHeroStones += milestones.bonusStones;
@@ -659,16 +730,42 @@ function renderPlanner() {
 
     runningTickets = afterPull;
 
-    const rowClass = (isDeficit || isWeaponDeficit) ? 'row-deficit' : ((activePull || pullWeapon) ? 'row-pull' : '');
+    if (isHidden && !showHiddenBanners) {
+      return '';
+    }
+
+    const rowClass = [
+      (isDeficit || isWeaponDeficit) ? 'row-deficit' : ((activePull || canSpendWeapon) ? 'row-pull' : ''),
+      isHidden ? 'row-hidden-preview' : ''
+    ].filter(Boolean).join(' ');
+
     const bannerAvatarHtml = ch.avatar
       ? `<img class="banner-avatar ${ch.faction === 'Hero' ? 'avatar-hero' : 'avatar-monster'}" src="${escapeAttr(ch.avatar)}" alt="${escapeAttr(ch.nameTh)}" loading="lazy" title="ชี้เพื่อดูสกิลแบบเต็ม" onmouseenter="showCharPopup('${escapeAttr(b.characterId)}', this)" onmouseleave="scheduleHideCharPopup()" onclick="showCharPopup('${escapeAttr(b.characterId)}', this)" onerror="this.style.display='none'" />`
+      : '';
+
+    const decisionButtonsHtml = allowedDecisions.map(d => {
+      const lbl = d === 'skip' ? 'ข้าม' : getDecisionLabel(d);
+      return `<button class="dec-btn ${decision === d ? 'active-' + d : ''}" onclick="setDecision(${idx}, '${d}')">${lbl}</button>`;
+    }).join('');
+
+    const weaponBtnHtml = canShowWeaponBtn
+      ? `<button class="dec-btn ${pullWeapon ? 'active-weapon' : ''}" onclick="toggleWeapon(${idx})">🗡️ กดอาวุธ</button>`
+      : '';
+
+    const upgradeNote = (b.bannerType === 'rerun' && baseLevel > 0)
+      ? `<span class="badge badge-confirmed">ต่อจากพาส ${baseLevel}</span>`
       : '';
 
     return `
       <tr class="${rowClass}">
         <td class="cell-period" data-label="ช่วงเวลา" style="white-space:nowrap;">
-          <strong>${escapeHtml(b.monthLabel || formatMonthTh(b.month))}</strong>
-          <div class="proj-sub">${b.half === 'early' ? 'ต้นเดือน' : 'กลางเดือน'} • ${arrived ? '<span style="color:#facc15;">กำลังเปิด (+0)</span>' : `+${income}${weaponIncome > 0 ? ` / +${weaponIncome}` : ''}`}</div>
+          <div class="period-wrap">
+            <input type="checkbox" class="hide-banner-cb" ${isHidden ? 'checked' : ''} onchange="toggleHideBanner(${idx}, this.checked)" title="${isHidden ? 'ยกเลิกซ่อนตู้นี้' : 'ซ่อนตู้นี้'}" />
+            <div>
+              <strong>${escapeHtml(b.monthLabel || formatMonthTh(b.month))}</strong>
+              <div class="proj-sub">${b.half === 'early' ? 'ต้นเดือน' : 'กลางเดือน'} • ${arrived ? '<span style="color:#facc15;">กำลังเปิด (+0)</span>' : `+${income}${weaponIncome > 0 ? ` / +${weaponIncome}` : ''}`}</div>
+            </div>
+          </div>
         </td>
         <td class="cell-char" data-label="ตัวละคร">
           <div class="banner-char-row">
@@ -679,6 +776,7 @@ function renderPlanner() {
                 <span class="badge ${b.bannerType === 'new' ? 'badge-new' : 'badge-rerun'}">${b.bannerType === 'new' ? 'ใหม่' : 'รีรัน'}</span>
                 <span class="badge ${ch.faction === 'Hero' ? 'badge-hero' : 'badge-monster'}">${ch.faction === 'Hero' ? 'ฮีโร่' : 'ปีศาจ'}</span>
                 ${ch.isCore ? `<span class="badge badge-core">CORE</span>` : ''}
+                ${upgradeNote}
               </div>
               <div class="proj-sub" style="margin-top:2px;">${escapeHtml(ch.role || '')}</div>
             </div>
@@ -686,10 +784,8 @@ function renderPlanner() {
         </td>
         <td class="cell-decision" data-label="การตัดสินใจ">
           <div class="decision-group">
-            <button class="dec-btn ${decision === 'skip' ? 'active-skip' : ''}" onclick="setDecision(${idx}, 'skip')">ข้าม</button>
-            <button class="dec-btn ${decision === 'pass1' ? 'active-pass1' : ''}" onclick="setDecision(${idx}, 'pass1')">พาส 1</button>
-            <button class="dec-btn ${decision === 'pass2' ? 'active-pass2' : ''}" onclick="setDecision(${idx}, 'pass2')">พาส 2</button>
-            <button class="dec-btn ${pullWeapon ? 'active-weapon' : ''}" onclick="toggleWeapon(${idx})">🗡️ กดอาวุธ</button>
+            ${decisionButtonsHtml}
+            ${weaponBtnHtml}
           </div>
           ${activePull ? `<div class="proj-sub" style="margin-top:4px;">ใช้หิน ${awakenCost.stones} / ลูกแก้ว ${awakenCost.orbs} • <span style="color:#86efac;">การันตี +${milestones.bonusStones} หิน, +${milestones.bonusOrbs} ลูกแก้ว</span></div>` : ''}
         </td>
@@ -719,6 +815,14 @@ function renderPlanner() {
   }).join('');
 
   document.getElementById('bannerTableBody').innerHTML = rowsHtml;
+
+  const hiddenBtn = document.getElementById('btnToggleHiddenBanners');
+  if (hiddenBtn) {
+    hiddenBtn.classList.toggle('hidden', hiddenCount === 0);
+    hiddenBtn.textContent = showHiddenBanners
+      ? `🙈 ซ่อนตู้ที่ปิดไว้ (${hiddenCount})`
+      : `👁️ แสดงตู้ที่ซ่อน (${hiddenCount})`;
+  }
 
   const effectiveHeroStones = inv.heroRedStones + bonusHeroStones;
   const effectiveMonsterStones = inv.monsterRedStones + bonusMonsterStones;
@@ -1097,12 +1201,20 @@ function populateBannerCharSelect() {
 // Inline handlers
 window.setDecision = (idx, decision) => {
   const pity = Number(state.meta.pityTickets ?? 180);
-  state.banners[idx].decision = decision;
+  const banner = state.banners[idx];
+  const baseLevel = banner.bannerType === 'rerun' ? getBaseLevelBeforeIndex(idx) : 0;
+  banner.decision = decision;
   if (isPullDecision(decision)) {
-    state.banners[idx].plannedTickets = getDefaultTicketsForDecision(decision, pity);
+    banner.plannedTickets = getDefaultTicketsForUpgrade(baseLevel, decision, pity);
   } else {
-    state.banners[idx].plannedTickets = 0;
+    banner.plannedTickets = 0;
   }
+  renderPlanner();
+  scheduleSave();
+};
+
+window.toggleHideBanner = (idx, hidden) => {
+  state.banners[idx].hidden = Boolean(hidden);
   renderPlanner();
   scheduleSave();
 };
@@ -1127,6 +1239,7 @@ window.updateBannerNote = (idx, val) => {
 window.removeOrb = (idx) => {
   state.inventory.orbs.splice(idx, 1);
   renderOrbs();
+  renderPlanner();
   scheduleSave();
 };
 
@@ -1250,6 +1363,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('orbCount').value = 1;
     orbForm.classList.add('hidden');
     renderOrbs();
+    renderPlanner();
     scheduleSave();
     showToast(`เพิ่มลูกแก้ว ${ch.nameTh} +${addCount} เรียบร้อยแล้ว`);
   });
@@ -1287,6 +1401,15 @@ document.addEventListener('DOMContentLoaded', () => {
     renderPlanner();
     scheduleSave();
   });
+
+  // Re-render planner when orbs are added/removed (since owned orbs unlock Pass 2/3 on reruns)
+  const hiddenToggleBtn = document.getElementById('btnToggleHiddenBanners');
+  if (hiddenToggleBtn) {
+    hiddenToggleBtn.addEventListener('click', () => {
+      showHiddenBanners = !showHiddenBanners;
+      renderPlanner();
+    });
+  }
 
   // Add Banner form
   const bannerForm = document.getElementById('bannerForm');
