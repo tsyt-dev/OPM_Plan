@@ -135,10 +135,12 @@ function getIncrementalAwakenCost(baseLevel, targetDecision) {
 }
 
 function getDefaultTicketsForUpgrade(baseLevel, targetDecision, pity) {
-  const cost = getIncrementalAwakenCost(baseLevel, targetDecision);
-  if (cost.orbs <= 0) return 0;
-  if (cost.orbs === 1) return Number(pity) || 180;
-  if (cost.orbs >= 4) return 600;
+  const target = decisionToLevel(targetDecision);
+  const base = Math.max(0, Math.min(3, Number(baseLevel) || 0));
+  if (target <= base) return 0;
+  if (base === 0 && target === 1) return Number(pity) || 180;
+  if (base === 1 && target === 2) return Number(pity) || 180;
+  if (base === 1 && target === 3) return 600;
   return 300;
 }
 
@@ -661,8 +663,7 @@ function renderPlanner() {
       isCore: false
     };
 
-    const isHidden = Boolean(b.hidden);
-    if (isHidden) hiddenCount++;
+    const isCollapsed = Boolean(b.collapsed || b.hidden);
 
     const baseLevel = b.bannerType === 'rerun' ? (charProgress[b.characterId] || 0) : 0;
     const allowedDecisions = getAllowedDecisionsForBanner(b, baseLevel);
@@ -730,14 +731,20 @@ function renderPlanner() {
 
     runningTickets = afterPull;
 
-    if (isHidden && !showHiddenBanners) {
-      return '';
+    if (isCollapsed) {
+      return `
+        <tr class="row-collapsed" onclick="toggleCollapseBanner(${idx})" title="คลิกเพื่อกางตู้นี้">
+          <td colspan="5">
+            <div class="collapsed-bar">
+              <span class="acc-toggle-btn">▸</span>
+              <strong>${escapeHtml(ch.nameTh)}</strong> <span class="muted">(${escapeHtml(ch.name)})</span>
+            </div>
+          </td>
+        </tr>
+      `;
     }
 
-    const rowClass = [
-      (isDeficit || isWeaponDeficit) ? 'row-deficit' : ((activePull || canSpendWeapon) ? 'row-pull' : ''),
-      isHidden ? 'row-hidden-preview' : ''
-    ].filter(Boolean).join(' ');
+    const rowClass = (isDeficit || isWeaponDeficit) ? 'row-deficit' : ((activePull || canSpendWeapon) ? 'row-pull' : '');
 
     const bannerAvatarHtml = ch.avatar
       ? `<img class="banner-avatar ${ch.faction === 'Hero' ? 'avatar-hero' : 'avatar-monster'}" src="${escapeAttr(ch.avatar)}" alt="${escapeAttr(ch.nameTh)}" loading="lazy" title="ชี้เพื่อดูสกิลแบบเต็ม" onmouseenter="showCharPopup('${escapeAttr(b.characterId)}', this)" onmouseleave="scheduleHideCharPopup()" onclick="showCharPopup('${escapeAttr(b.characterId)}', this)" onerror="this.style.display='none'" />`
@@ -760,7 +767,7 @@ function renderPlanner() {
       <tr class="${rowClass}">
         <td class="cell-period" data-label="ช่วงเวลา" style="white-space:nowrap;">
           <div class="period-wrap">
-            <input type="checkbox" class="hide-banner-cb" ${isHidden ? 'checked' : ''} onchange="toggleHideBanner(${idx}, this.checked)" title="${isHidden ? 'ยกเลิกซ่อนตู้นี้' : 'ซ่อนตู้นี้'}" />
+            <button type="button" class="acc-toggle-btn" onclick="toggleCollapseBanner(${idx})" title="พับตู้นี้">▾</button>
             <div>
               <strong>${escapeHtml(b.monthLabel || formatMonthTh(b.month))}</strong>
               <div class="proj-sub">${b.half === 'early' ? 'ต้นเดือน' : 'กลางเดือน'} • ${arrived ? '<span style="color:#facc15;">กำลังเปิด (+0)</span>' : `+${income}${weaponIncome > 0 ? ` / +${weaponIncome}` : ''}`}</div>
@@ -1213,8 +1220,10 @@ window.setDecision = (idx, decision) => {
   scheduleSave();
 };
 
-window.toggleHideBanner = (idx, hidden) => {
-  state.banners[idx].hidden = Boolean(hidden);
+window.toggleCollapseBanner = (idx) => {
+  const cur = Boolean(state.banners[idx].collapsed || state.banners[idx].hidden);
+  state.banners[idx].collapsed = !cur;
+  delete state.banners[idx].hidden;
   renderPlanner();
   scheduleSave();
 };
