@@ -6,3 +6,12 @@ desktop.ini
 .vscode/
 .idea/
 node_modules/
+
+# Secrets & Environment files (never commit)
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*service_role*
+*secret*

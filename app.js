@@ -540,8 +540,10 @@ async function handleLogout() {
     await supabaseClient.auth.signOut();
   }
   currentUser = null;
+  // ล้างข้อมูลแคชในเครื่องเมื่อออกจากระบบ ป้องกันผู้อื่นมาเปิดดูต่อบนเครื่องเดียวกัน
+  localStorage.removeItem(LOCAL_STORAGE_KEY);
   renderAuthArea();
-  showToast('ออกจากระบบแล้ว');
+  showToast('ออกจากระบบและล้างข้อมูลแคชแล้ว');
   await loadInitialData();
 }
 
@@ -1260,6 +1262,15 @@ function escapeHtml(str) {
 
 function escapeAttr(str) {
   return escapeHtml(str).replace(/"/g, '&quot;');
+}
+
+function isSafeImageUrl(url) {
+  if (typeof url !== 'string' || !url) return false;
+  return /^https:\/\/[a-zA-Z0-9.-]+\/[^\s"'<>]+$/.test(url);
+}
+
+function safeAvatarAttr(url) {
+  return isSafeImageUrl(url) ? escapeAttr(url) : '';
 }
 
 // Event Listeners

@@ -17,15 +17,80 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon'
 };
 
-const BLOCKED_PATHS = new Set(['/server.js', '/start.bat', '/.gitignore']);
+const BLOCKED_PATHS = new Set(['/server.js', '/start.bat', '/start_hidden.vbs', '/.gitignore']);
+
+const activeClients = new Set();
+let shutdownTimer = null;
+let startupTimer = null;
+
+function shutdownServer() {
+  for (const res of activeClients) {
+    try { res.end(); } catch (_) {}
+  }
+  activeClients.clear();
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 1000).unref();
+}
+
+function scheduleShutdown(delayMs) {
+  if (shutdownTimer) clearTimeout(shutdownTimer);
+  shutdownTimer = setTimeout(() => {
+    if (activeClients.size === 0) {
+      shutdownServer();
+    }
+  }, delayMs);
+}
 
 function sendJson(res, statusCode, payload) {
-  res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.writeHead(statusCode, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY'
+  });
   res.end(JSON.stringify(payload, null, 2));
 }
 
+function isAllowedLocalOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+}
+
 const server = http.createServer((req, res) => {
-  const urlPath = decodeURIComponent(req.url.split('?')[0]);
+  let urlPath = '/';
+  try {
+    urlPath = decodeURIComponent(req.url.split('?')[0]);
+  } catch (_) {
+    res.writeHead(400);
+    res.end('Bad Request');
+    return;
+  }
+
+  if (urlPath === '/_lifecycle/events' && req.method === 'GET') {
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      'Connection': 'keep-alive'
+    });
+    res.write(': connected\n\n');
+
+    activeClients.add(res);
+    if (startupTimer) { clearTimeout(startupTimer); startupTimer = null; }
+    if (shutdownTimer) { clearTimeout(shutdownTimer); shutdownTimer = null; }
+
+    const ping = setInterval(() => {
+      try { res.write(': ping\n\n'); } catch (_) {}
+    }, 15000);
+
+    req.on('close', () => {
+      clearInterval(ping);
+      activeClients.delete(res);
+      if (activeClients.size === 0) {
+        scheduleShutdown(3500);
+      }
+    });
+    return;
+  }
 
   if (urlPath === '/api/data' && req.method === 'GET') {
     fs.readFile(DATA_FILE, 'utf8', (err, content) => {
@@ -39,6 +104,9 @@ const server = http.createServer((req, res) => {
   }
 
   if (urlPath === '/api/data' && req.method === 'PUT') {
+    if (!isAllowedLocalOrigin(req)) {
+      return sendJson(res, 403, { error: 'Forbidden origin' });
+    }
     let body = '';
     req.on('data', chunk => {
       body += chunk.toString();
@@ -90,10 +158,22 @@ const server = http.createServer((req, res) => {
   });
 });
 
+server.on('error', (err) => {
+  if (err && err.code === 'EADDRINUSE') {
+    process.exit(0);
+  }
+  throw err;
+});
+
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`==============================================`);
   console.log(`  OPM_Plan Server กำลังทำงานอยู่ที่:`);
   console.log(`  http://localhost:${PORT}`);
   console.log(`  ไฟล์ข้อมูล AI: data/opm_data.json`);
   console.log(`==============================================`);
+  startupTimer = setTimeout(() => {
+    if (activeClients.size === 0) {
+      shutdownServer();
+    }
+  }, 25000);
 });
