@@ -382,13 +382,11 @@ async function loadInitialData() {
     document.getElementById('storageHint').innerHTML =
       `โหมด Local • แก้ไขจำนวนได้ทันที ระบบจะบันทึกอัตโนมัติ`;
   } else {
-    const cached = localStorage.getItem(LOCAL_STORAGE_KEY);
-    state = cached ? mergeWithTemplate(JSON.parse(cached), defaultTemplate) : buildFreshUserPlan(defaultTemplate);
-    if (pruneExpiredBanners(state)) {
-      scheduleSave();
-    }
+    // โหมดไม่ล็อกอิน (anon): ใช้งานได้ครบทุกฟีเจอร์แต่ไม่จดจำข้อมูลในเครื่อง
+    localStorage.removeItem(LOCAL_STORAGE_KEY);
+    state = buildFreshUserPlan(defaultTemplate);
     document.getElementById('storageHint').innerHTML =
-      `โหมด Guest • ข้อมูลเก็บไว้ในเบราว์เซอร์เครื่องนี้ (กด <b>เข้าสู่ระบบ / สมัคร</b> เพื่อซิงค์ข้ามอุปกรณ์)`;
+      `โหมดไม่ล็อกอิน (ไม่จดจำข้อมูลเมื่อรีเฟรช) • กด <b>เข้าสู่ระบบ / สมัคร</b> เพื่อบันทึกและซิงค์ข้อมูลของคุณ`;
   }
 
   renderAll();
@@ -398,7 +396,6 @@ function scheduleSave() {
   if (!state) return;
   state.meta = state.meta || {};
   state.meta.lastUpdated = new Date().toISOString().slice(0, 10);
-  localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state));
 
   if (supabaseClient && currentUser) {
     clearTimeout(saveTimer);
@@ -426,6 +423,7 @@ function scheduleSave() {
       }
     }, 300);
   }
+  // โหมด anon (ไม่ล็อกอิน) บนเว็บออนไลน์: เก็บเฉพาะในหน่วยความจำชั่วคราว ไม่บันทึกลง localStorage
 }
 
 // =========================================================
